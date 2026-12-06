@@ -245,7 +245,7 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
 // Cadastrar novo funcionário (acesso interno do painel admin)
 app.post('/api/funcionarios', async (req, res) => {
   try {
-    const { nome, cpf, cargo, dtAdmissao } = req.body;
+    const { nome, cpf, cargo, dtAdmissao, salario } = req.body;
     const nomeLimpo = String(nome || '').trim();
     const cpfLimpo = String(cpf || '').replace(/\D/g, '');
     const cargoLimpo = String(cargo || '').trim();
@@ -266,10 +266,14 @@ app.post('/api/funcionarios', async (req, res) => {
       ? String(dtAdmissao).slice(0, 10)
       : new Date().toISOString().slice(0, 10);
 
+    const salarioFinal = salario !== undefined && salario !== null && salario !== ''
+      ? Number(salario)
+      : 0;
+
     const [result] = await pool.query(
-      `INSERT INTO funcionario (nome, cpf, cargo, dtAdmissao)
-       VALUES (?, ?, ?, ?)`,
-      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal]
+      `INSERT INTO funcionario (nome, cpf, cargo, dtAdmissao, salario)
+       VALUES (?, ?, ?, ?, ?)`,
+      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioFinal]
     );
 
     return res.status(201).json({
