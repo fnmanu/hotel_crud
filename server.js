@@ -242,6 +242,52 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
   }
 });
 
+// Cadastrar novo funcionário (acesso interno do painel admin)
+app.post('/api/funcionarios', async (req, res) => {
+  try {
+    const { nome, cpf, cargo, telefone, email, dtAdmissao } = req.body;
+    const nomeLimpo = String(nome || '').trim();
+    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+    const cargoLimpo = String(cargo || '').trim();
+
+    if (!nomeLimpo || cpfLimpo.length !== 11 || !cargoLimpo) {
+      return res.status(400).json({ erro: 'Informe nome completo, CPF válido (11 dígitos) e cargo do funcionário.' });
+    }
+
+    const [existentes] = await pool.query(
+      'SELECT idFuncionario FROM funcionario WHERE cpf = ? LIMIT 1',
+      [cpfLimpo]
+    );
+    if (existentes.length) {
+      return res.status(409).json({ erro: 'Já existe um funcionário cadastrado com este CPF.' });
+    }
+
+    const admissaoFinal = dtAdmissao
+      ? String(dtAdmissao).slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+
+    const [result] = await pool.query(
+      `INSERT INTO funcionario (nome, cpf, cargo, dtAdmissao, telefone, email)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        nomeLimpo,
+        cpfLimpo,
+        cargoLimpo,
+        admissaoFinal,
+        telefone ? String(telefone).trim() : null,
+        email ? String(email).trim() : null
+      ]
+    );
+
+    return res.status(201).json({
+      idFuncionario: result.insertId,
+      mensagem: `Funcionário ${nomeLimpo} cadastrado com sucesso.`
+    });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao cadastrar funcionário.', detalhe: err.message });
+  }
+});
+
 // Dados institucionais e opções de formulário
 app.get('/api/opcoes', async (req, res) => {
   try {
@@ -380,119 +426,4 @@ app.post('/api/reservas', async (req, res) => {
         statusFinal,
         Number(hospedeResolvido.idHospede),
         Number(idQuarto),
-        Number(idFuncionario)
-      ]
-    );
-
-    res.status(201).json({ idReserva: result.insertId, mensagem: 'Reserva cadastrada com sucesso.' });
-  } catch (err) {
-    const statusCode = err.sqlState === '45000' || err.errno === 3819 ? 400 : 500;
-    res.status(statusCode).json({ erro: err.sqlMessage || err.message });
-  }
-});
-
-// Editar ou reagendar reserva (usado tanto na edição do hóspede quanto no reagendamento do admin)
-app.put('/api/reservas/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
-
-    const [atuais] = await pool.query(
-      'SELECT idQuarto, dtEntrada, dtSaida, numHospedes, status FROM reserva WHERE idReserva = ? LIMIT 1',
-      [Number(id)]
-    );
-    if (!atuais.length) {
-      return res.status(404).json({ erro: 'Reserva não encontrada.' });
-    }
-
-    const atual = atuais[0];
-    const quartoFinal = idQuarto ? Number(idQuarto) : Number(atual.idQuarto);
-    const entradaFinal = dtEntrada || atual.dtEntrada;
-    const saidaFinal = dtSaida || atual.dtSaida;
-    const hospedesFinal = numHospedes ? Number(numHospedes) : Number(atual.numHospedes);
-    const statusFinal = status || atual.status;
-
-    const erroRegra = await validarCapacidadeEPeriodo(quartoFinal, entradaFinal, saidaFinal, hospedesFinal);
-    if (erroRegra) {
-      return res.status(400).json({ erro: erroRegra });
-    }
-
-    if (statusFinal === 'ATIVA') {
-      const conflito = await existeConflitoReserva(quartoFinal, entradaFinal, saidaFinal, Number(id));
-      if (conflito) {
-        return res.status(409).json({
-          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
-        });
-      }
-    }
-
-    const [result] = await pool.query(
-      `UPDATE reserva
-       SET idHospede = COALESCE(?, idHospede),
-           idQuarto = COALESCE(?, idQuarto),
-           idFuncionario = COALESCE(?, idFuncionario),
-           dtEntrada = ?,
-           dtSaida = ?,
-           numHospedes = COALESCE(?, numHospedes),
-           status = COALESCE(?, status)
-       WHERE idReserva = ?`,
-      [
-        idHospede ? Number(idHospede) : null,
-        quartoFinal,
-        idFuncionario ? Number(idFuncionario) : null,
-        entradaFinal,
-        saidaFinal,
-        hospedesFinal,
-        statusFinal,
-        Number(id)
-      ]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ erro: 'Reserva não encontrada.' });
-    }
-    res.json({ mensagem: 'Reserva atualizada com sucesso.' });
-  } catch (err) {
-    const statusCode = err.sqlState === '45000' || err.errno === 3819 ? 400 : 500;
-    res.status(statusCode).json({ erro: err.sqlMessage || err.message });
-  }
-});
-
-// Cancelar reserva
-app.patch('/api/reservas/:id/cancelar', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const [result] = await pool.query(
-      `UPDATE reserva SET status = 'CANCELADA' WHERE idReserva = ?`,
-      [Number(id)]
-    );
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ erro: 'Reserva não encontrada.' });
-    }
-    res.json({ mensagem: 'Reserva cancelada com sucesso.' });
-  } catch (err) {
-    res.status(500).json({ erro: err.sqlMessage || err.message });
-  }
-});
-
-// Excluir reserva
-app.delete('/api/reservas/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const [result] = await pool.query('DELETE FROM reserva WHERE idReserva = ?', [Number(id)]);
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ erro: 'Reserva não encontrada.' });
-    }
-    res.json({ mensagem: 'Reserva excluída com sucesso.' });
-  } catch (err) {
-    const statusCode = err.errno === 1451 ? 409 : 500;
-    res.status(statusCode).json({
-      erro: err.errno === 1451
-        ? 'Não é possível excluir: existe uma hospedagem vinculada a esta reserva.'
-        : (err.sqlMessage || err.message)
-    });
-  }
-});
-
-const PORT = Number(process.env.PORT || 3000);
-app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`));
+        Number

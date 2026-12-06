@@ -85,20 +85,37 @@
     .hero-badge strong { display: block; font-size: 1.3rem; font-weight: 800; }
     .hero-badge span { font-size: 0.8rem; }
 
-    /* Card de Login na Home */
+    /* Card de Login / Primeiro Cadastro na Home */
     .login-card {
       background: #ffffff; color: var(--texto);
       border-radius: 20px; padding: 28px;
       box-shadow: 0 18px 36px rgba(180, 60, 20, 0.22);
     }
     .login-card h3 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; color: var(--texto); }
-    .login-card .sub { margin: 0 0 18px; font-size: 0.86rem; color: var(--texto-suave); }
+    .login-card .sub { margin: 0 0 14px; font-size: 0.86rem; color: var(--texto-suave); }
 
-    .campo { margin-bottom: 14px; }
-    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    .abas-acesso {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-bottom: 16px; background: #f8fafc; padding: 4px; border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .aba-btn {
+      border: none; background: transparent; padding: 8px 10px; border-radius: 9px;
+      font-size: 0.82rem; font-weight: 700; color: var(--texto-suave); cursor: pointer; transition: 0.2s;
+    }
+    .aba-btn.ativa {
+      background: var(--turquesa); color: #fff;
+    }
+
+    .campo { margin-bottom: 12px; }
+    .campo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) {
+      .campo-duplo { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
     select, input {
-      width: 100%; padding: 11px 13px; border: 2px solid #e2e8f0;
-      border-radius: 10px; font-size: 0.92rem; transition: 0.2s; background: #fff;
+      width: 100%; padding: 10px 12px; border: 2px solid #e2e8f0;
+      border-radius: 10px; font-size: 0.9rem; transition: 0.2s; background: #fff;
     }
     select:focus, input:focus { outline: none; border-color: var(--turquesa); }
 
@@ -178,8 +195,8 @@
         <h2>Dias iluminados, conforto completo e reservas sem complicação.</h2>
         <p>
           O <strong>Hotel Sol & Mar</strong> reúne <strong>120 quartos</strong> em <strong>12 andares</strong>
-          com vista para o jardim, piscina, cidade e montanha. Entre na sua conta para gerenciar sua estadia
-          ou administrar as reservas do hotel.
+          com vista para o jardim, piscina, cidade e montanha. Entre na sua conta ou faça seu primeiro cadastro
+          para reservar sua estadia.
         </p>
         <div class="hero-badges">
           <div class="hero-badge">
@@ -197,11 +214,17 @@
         </div>
       </div>
 
-      <!-- Formulário de Login integrado na Home -->
+      <!-- Card de Login / Primeiro Cadastro na Home -->
       <div class="login-card">
-        <h3>Acesse sua Conta</h3>
-        <p class="sub">Escolha seu perfil e informe seu CPF cadastrado.</p>
+        <h3 id="tituloAcesso">Acesse sua Conta</h3>
+        <p class="sub" id="subAcesso">Escolha seu perfil e informe seu CPF cadastrado.</p>
 
+        <div class="abas-acesso" role="tablist">
+          <button type="button" class="aba-btn ativa" id="abaLogin">Já tenho cadastro</button>
+          <button type="button" class="aba-btn" id="abaPrimeiroAcesso">Primeiro cadastro (Hóspede)</button>
+        </div>
+
+        <!-- Formulário de Login Existente -->
         <form id="formLogin">
           <div class="campo">
             <label for="perfil">Sou *</label>
@@ -220,9 +243,36 @@
           <div id="msgErro" class="msg"></div>
         </form>
 
+        <!-- Formulário de Primeiro Cadastro para Novo Hóspede -->
+        <form id="formPrimeiroAcesso" style="display:none;">
+          <div class="campo">
+            <label for="cadNome">Nome Completo *</label>
+            <input type="text" id="cadNome" placeholder="Ex.: Maria Clara Silva" required />
+          </div>
+
+          <div class="campo">
+            <label for="cadCpf">CPF (11 dígitos) *</label>
+            <input type="text" id="cadCpf" maxlength="14" placeholder="Digite apenas os números" required />
+          </div>
+
+          <div class="campo-duplo">
+            <div class="campo">
+              <label for="cadCidade">Cidade</label>
+              <input type="text" id="cadCidade" placeholder="Ex.: Alegre" />
+            </div>
+            <div class="campo">
+              <label for="cadUf">UF</label>
+              <input type="text" id="cadUf" maxlength="2" placeholder="ES" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-entrar">Cadastrar e Fazer Reserva →</button>
+          <div id="msgErroCadastro" class="msg"></div>
+        </form>
+
         <div class="dica-perfis">
-          <strong>• Cliente:</strong> faça novas reservas, edite datas/quartos e acompanhe seu histórico.<br />
-          <strong>• Funcionário:</strong> consulte todas as reservas, reagende, cancele ou exclua.
+          <strong>• Primeiro cadastro:</strong> cria sua conta de hóspede na hora e abre sua área para reservar.<br />
+          <strong>• Funcionário:</strong> acesse com CPF de atendente para gerir reservas e cadastrar funcionários.
         </div>
       </div>
     </div>
@@ -262,6 +312,38 @@
       document.getElementById('navSessao').innerHTML +=
         `<a href="${destino}" class="btn-atalho">${texto}</a>`;
     }
+
+    const abaLogin = document.getElementById('abaLogin');
+    const abaPrimeiroAcesso = document.getElementById('abaPrimeiroAcesso');
+    const formLogin = document.getElementById('formLogin');
+    const formPrimeiroAcesso = document.getElementById('formPrimeiroAcesso');
+    const tituloAcesso = document.getElementById('tituloAcesso');
+    const subAcesso = document.getElementById('subAcesso');
+    const msgErro = document.getElementById('msgErro');
+    const msgErroCadastro = document.getElementById('msgErroCadastro');
+
+    function trocarAba(modoCadastro) {
+      msgErro.className = 'msg';
+      msgErroCadastro.className = 'msg';
+      if (modoCadastro) {
+        abaPrimeiroAcesso.classList.add('ativa');
+        abaLogin.classList.remove('ativa');
+        formPrimeiroAcesso.style.display = 'block';
+        formLogin.style.display = 'none';
+        tituloAcesso.textContent = 'Primeiro Cadastro de Hóspede';
+        subAcesso.textContent = 'Cadastre-se para fazer sua primeira reserva no hotel.';
+      } else {
+        abaLogin.classList.add('ativa');
+        abaPrimeiroAcesso.classList.remove('ativa');
+        formLogin.style.display = 'block';
+        formPrimeiroAcesso.style.display = 'none';
+        tituloAcesso.textContent = 'Acesse sua Conta';
+        subAcesso.textContent = 'Escolha seu perfil e informe seu CPF cadastrado.';
+      }
+    }
+
+    abaLogin.addEventListener('click', () => trocarAba(false));
+    abaPrimeiroAcesso.addEventListener('click', () => trocarAba(true));
 
     async function carregarCatalogo() {
       try {
@@ -309,9 +391,8 @@
       }
     }
 
-    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+    formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const msgErro = document.getElementById('msgErro');
       msgErro.className = 'msg';
 
       const perfil = document.getElementById('perfil').value;
@@ -342,6 +423,43 @@
       } catch (err) {
         msgErro.textContent = 'Não foi possível conectar ao servidor.';
         msgErro.className = 'msg erro';
+      }
+    });
+
+    formPrimeiroAcesso.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgErroCadastro.className = 'msg';
+
+      const nome = document.getElementById('cadNome').value.trim();
+      const cpfLimpo = document.getElementById('cadCpf').value.replace(/\D/g, '');
+      const cidade = document.getElementById('cadCidade').value.trim();
+      const uf = document.getElementById('cadUf').value.trim();
+
+      if (!nome || cpfLimpo.length !== 11) {
+        msgErroCadastro.textContent = 'Informe seu nome completo e um CPF válido com 11 dígitos.';
+        msgErroCadastro.className = 'msg erro';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/hospedes/primeiro-acesso', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, cpf: cpfLimpo, cidade, uf })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          msgErroCadastro.textContent = data.erro || 'Não foi possível concluir o cadastro.';
+          msgErroCadastro.className = 'msg erro';
+          return;
+        }
+
+        sessionStorage.setItem('usuarioLogado', JSON.stringify(data.usuario));
+        window.location.href = data.redirecionar;
+      } catch (err) {
+        msgErroCadastro.textContent = 'Não foi possível conectar ao servidor.';
+        msgErroCadastro.className = 'msg erro';
       }
     });
 
