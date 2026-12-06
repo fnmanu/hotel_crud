@@ -33,6 +33,13 @@
     .container { max-width: 1220px; margin: 26px auto; padding: 0 16px; display: grid; gap: 22px; }
     .card { background: #fff; border: 2px solid var(--borda); border-radius: 18px; padding: 24px; }
     h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
+    .novo-hospede-box {
+      margin-top: 14px; padding: 16px; background: #f0fdfb;
+      border: 1.5px dashed var(--turquesa); border-radius: 14px;
+    }
+    .novo-hospede-titulo {
+      margin: 0 0 10px; font-size: 0.9rem; font-weight: 800; color: var(--turquesa-dark);
+    }
     .filtros { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .filtros input, .filtros select { padding: 9px 12px; border: 2px solid #e2e8f0; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -103,6 +110,38 @@
             </select>
           </div>
         </div>
+
+        <!-- Campos exibidos quando o atendente escolhe cadastrar um novo hóspede -->
+        <div id="camposNovoHospede" class="novo-hospede-box" style="display:none;">
+          <p class="novo-hospede-titulo">Dados do Novo Hóspede</p>
+          <div class="grid">
+            <div>
+              <label for="novoHospedeNome">Nome Completo *</label>
+              <input type="text" id="novoHospedeNome" placeholder="Ex.: Ana Paula Souza" />
+            </div>
+            <div>
+              <label for="novoHospedeCpf">CPF (11 dígitos) *</label>
+              <input type="text" id="novoHospedeCpf" maxlength="14" placeholder="Somente números ou 000.000.000-00" />
+            </div>
+            <div>
+              <label for="novoHospedeTelefone">Telefone</label>
+              <input type="text" id="novoHospedeTelefone" placeholder="(28) 99999-0000" />
+            </div>
+            <div>
+              <label for="novoHospedeEmail">E-mail</label>
+              <input type="email" id="novoHospedeEmail" placeholder="hospede@email.com" />
+            </div>
+            <div>
+              <label for="novoHospedeCidade">Cidade</label>
+              <input type="text" id="novoHospedeCidade" placeholder="Ex.: Alegre" />
+            </div>
+            <div>
+              <label for="novoHospedeUf">UF</label>
+              <input type="text" id="novoHospedeUf" maxlength="2" placeholder="ES" />
+            </div>
+          </div>
+        </div>
+
         <div style="margin-top:14px;">
           <button type="submit" class="acao btn-salvar">Cadastrar Reserva</button>
         </div>
@@ -196,6 +235,8 @@
 
     let todasReservas = [];
     const msgEl = document.getElementById('msg');
+    const selectHospede = document.getElementById('novoIdHospede');
+    const camposNovoHospede = document.getElementById('camposNovoHospede');
 
     function mostrarMsg(texto, tipo) {
       msgEl.textContent = texto;
@@ -208,12 +249,22 @@
       return `${dia}/${mes}/${ano}`;
     }
 
+    function alternarCamposNovoHospede() {
+      const ehNovo = selectHospede.value === 'NOVO';
+      camposNovoHospede.style.display = ehNovo ? 'block' : 'none';
+      document.getElementById('novoHospedeNome').required = ehNovo;
+      document.getElementById('novoHospedeCpf').required = ehNovo;
+    }
+
+    selectHospede.addEventListener('change', alternarCamposNovoHospede);
+
     async function carregarOpcoes() {
       const res = await fetch('/api/opcoes');
       const dados = await res.json();
 
-      document.getElementById('novoIdHospede').innerHTML =
+      selectHospede.innerHTML =
         '<option value="">Selecione um hóspede...</option>' +
+        '<option value="NOVO">+ Cadastrar novo hóspede...</option>' +
         (dados.hospedes || []).map(h =>
           `<option value="${h.idHospede}">${h.nome} (CPF ${h.cpf})</option>`
         ).join('');
@@ -225,6 +276,7 @@
       document.getElementById('novoIdQuarto').innerHTML =
         '<option value="">Selecione um quarto...</option>' + opcoesQuartos;
       document.getElementById('editIdQuarto').innerHTML = opcoesQuartos;
+      alternarCamposNovoHospede();
     }
 
     async function carregarReservas() {
@@ -266,13 +318,22 @@
       `).join('');
     }
 
-    // Cadastrar nova reserva
+    // Cadastrar nova reserva (com hóspede existente ou novo)
     document.getElementById('formNovaReserva').addEventListener('submit', async (e) => {
       e.preventDefault();
       msgEl.className = 'msg';
 
+      const valorHospede = selectHospede.value;
+      const ehNovoHospede = valorHospede === 'NOVO';
+
       const payload = {
-        idHospede: Number(document.getElementById('novoIdHospede').value),
+        idHospede: ehNovoHospede ? null : Number(valorHospede),
+        novoHospedeNome: ehNovoHospede ? document.getElementById('novoHospedeNome').value.trim() : null,
+        novoHospedeCpf: ehNovoHospede ? document.getElementById('novoHospedeCpf').value.trim() : null,
+        novoHospedeTelefone: ehNovoHospede ? document.getElementById('novoHospedeTelefone').value.trim() : null,
+        novoHospedeEmail: ehNovoHospede ? document.getElementById('novoHospedeEmail').value.trim() : null,
+        novoHospedeCidade: ehNovoHospede ? document.getElementById('novoHospedeCidade').value.trim() : null,
+        novoHospedeUf: ehNovoHospede ? document.getElementById('novoHospedeUf').value.trim() : null,
         idQuarto: Number(document.getElementById('novoIdQuarto').value),
         idFuncionario: Number(sessao.id),
         dtEntrada: document.getElementById('novoDtEntrada').value,
@@ -296,6 +357,10 @@
       mostrarMsg(`Reserva #${data.idReserva} cadastrada com sucesso!`, 'sucesso');
       document.getElementById('formNovaReserva').reset();
       document.getElementById('novoNumHospedes').value = 1;
+      alternarCamposNovoHospede();
+      if (ehNovoHospede) {
+        await carregarOpcoes();
+      }
       await carregarReservas();
     });
 

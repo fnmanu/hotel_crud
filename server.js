@@ -19,6 +19,98 @@ const pool = mysql.createPool({
   connectionLimit: 10
 });
 
+// Funções auxiliares de validação de reserva
+async function existeConflitoReserva(idQuarto, dtEntrada, dtSaida, ignorarIdReserva = null) {
+  let sql = `
+    SELECT idReserva
+    FROM reserva
+    WHERE idQuarto = ?
+      AND status = 'ATIVA'
+      AND ? < dtSaida
+      AND ? > dtEntrada
+  `;
+  const params = [Number(idQuarto), dtEntrada, dtSaida];
+
+  if (ignorarIdReserva) {
+    sql += ' AND idReserva <> ?';
+    params.push(Number(ignorarIdReserva));
+  }
+
+  sql += ' LIMIT 1';
+  const [rows] = await pool.query(sql, params);
+  return rows.length > 0;
+}
+
+async function validarCapacidadeEPeriodo(idQuarto, dtEntrada, dtSaida, numHospedes) {
+  if (dtSaida <= dtEntrada) {
+    return 'A data de check-out deve ser posterior à data de check-in.';
+  }
+
+  const [quartos] = await pool.query(
+    `SELECT t.capacidade
+     FROM quarto q
+     INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
+     WHERE q.idQuarto = ?
+     LIMIT 1`,
+    [Number(idQuarto)]
+  );
+
+  if (!quartos.length) {
+    return 'Quarto selecionado não encontrado.';
+  }
+
+  if (Number(numHospedes) > Number(quartos[0].capacidade)) {
+    return `O número de hóspedes (${numHospedes}) excede a capacidade máxima do quarto (${quartos[0].capacidade}).`;
+  }
+
+  return null;
+}
+
+async function resolverHospede({
+  idHospede,
+  novoHospedeNome,
+  novoHospedeCpf,
+  novoHospedeTelefone,
+  novoHospedeEmail,
+  novoHospedeCidade,
+  novoHospedeUf
+}) {
+  if (idHospede) {
+    return { idHospede: Number(idHospede) };
+  }
+
+  const nomeLimpo = String(novoHospedeNome || '').trim();
+  const cpfLimpo = String(novoHospedeCpf || '').replace(/\D/g, '');
+
+  if (!nomeLimpo || cpfLimpo.length !== 11) {
+    return { erro: 'Selecione um hóspede existente ou informe nome completo e CPF válido (11 dígitos) do novo hóspede.' };
+  }
+
+  const [existentes] = await pool.query(
+    'SELECT idHospede FROM hospede WHERE cpf = ? LIMIT 1',
+    [cpfLimpo]
+  );
+
+  if (existentes.length) {
+    return { idHospede: existentes[0].idHospede };
+  }
+
+  const [insertHospede] = await pool.query(
+    `INSERT INTO hospede (nome, cpf, telefone, email, cidade, uf)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      nomeLimpo,
+      cpfLimpo,
+      novoHospedeTelefone ? String(novoHospedeTelefone).trim() : null,
+      novoHospedeEmail ? String(novoHospedeEmail).trim() : null,
+      novoHospedeCidade ? String(novoHospedeCidade).trim() : null,
+      novoHospedeUf ? String(novoHospedeUf).trim().toUpperCase().slice(0, 2) : null
+    ]
+  );
+
+  return { idHospede: insertHospede.insertId };
+}
+
 // Página inicial (Home com informações do hotel e login)
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -146,13 +238,55 @@ app.get('/api/reservas', async (req, res) => {
   }
 });
 
-// Criar reserva (hóspede ou funcionário/admin)
+// Criar reserva (hóspede existente ou novo + funcionário/admin)
 app.post('/api/reservas', async (req, res) => {
   try {
-    let { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
+    let {
+      idHospede,
+      novoHospedeNome,
+      novoHospedeCpf,
+      novoHospedeTelefone,
+      novoHospedeEmail,
+      novoHospedeCidade,
+      novoHospedeUf,
+      idQuarto,
+      idFuncionario,
+      dtEntrada,
+      dtSaida,
+      numHospedes,
+      status
+    } = req.body;
 
-    if (!idHospede || !idQuarto || !dtEntrada || !dtSaida || !numHospedes) {
+    if (!idQuarto || !dtEntrada || !dtSaida || !numHospedes) {
       return res.status(400).json({ erro: 'Preencha todos os campos obrigatórios da reserva.' });
+    }
+
+    const erroRegra = await validarCapacidadeEPeriodo(idQuarto, dtEntrada, dtSaida, numHospedes);
+    if (erroRegra) {
+      return res.status(400).json({ erro: erroRegra });
+    }
+
+    const statusFinal = status || 'ATIVA';
+    if (statusFinal === 'ATIVA') {
+      const conflito = await existeConflitoReserva(idQuarto, dtEntrada, dtSaida);
+      if (conflito) {
+        return res.status(409).json({
+          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
+        });
+      }
+    }
+
+    const hospedeResolvido = await resolverHospede({
+      idHospede,
+      novoHospedeNome,
+      novoHospedeCpf,
+      novoHospedeTelefone,
+      novoHospedeEmail,
+      novoHospedeCidade,
+      novoHospedeUf
+    });
+    if (hospedeResolvido.erro) {
+      return res.status(400).json({ erro: hospedeResolvido.erro });
     }
 
     if (!idFuncionario) {
@@ -170,8 +304,8 @@ app.post('/api/reservas', async (req, res) => {
         dtEntrada,
         dtSaida,
         Number(numHospedes),
-        status || 'ATIVA',
-        Number(idHospede),
+        statusFinal,
+        Number(hospedeResolvido.idHospede),
         Number(idQuarto),
         Number(idFuncionario)
       ]
@@ -190,6 +324,35 @@ app.put('/api/reservas/:id', async (req, res) => {
     const { id } = req.params;
     const { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
 
+    const [atuais] = await pool.query(
+      'SELECT idQuarto, dtEntrada, dtSaida, numHospedes, status FROM reserva WHERE idReserva = ? LIMIT 1',
+      [Number(id)]
+    );
+    if (!atuais.length) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+
+    const atual = atuais[0];
+    const quartoFinal = idQuarto ? Number(idQuarto) : Number(atual.idQuarto);
+    const entradaFinal = dtEntrada || atual.dtEntrada;
+    const saidaFinal = dtSaida || atual.dtSaida;
+    const hospedesFinal = numHospedes ? Number(numHospedes) : Number(atual.numHospedes);
+    const statusFinal = status || atual.status;
+
+    const erroRegra = await validarCapacidadeEPeriodo(quartoFinal, entradaFinal, saidaFinal, hospedesFinal);
+    if (erroRegra) {
+      return res.status(400).json({ erro: erroRegra });
+    }
+
+    if (statusFinal === 'ATIVA') {
+      const conflito = await existeConflitoReserva(quartoFinal, entradaFinal, saidaFinal, Number(id));
+      if (conflito) {
+        return res.status(409).json({
+          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
+        });
+      }
+    }
+
     const [result] = await pool.query(
       `UPDATE reserva
        SET idHospede = COALESCE(?, idHospede),
@@ -202,12 +365,12 @@ app.put('/api/reservas/:id', async (req, res) => {
        WHERE idReserva = ?`,
       [
         idHospede ? Number(idHospede) : null,
-        idQuarto ? Number(idQuarto) : null,
+        quartoFinal,
         idFuncionario ? Number(idFuncionario) : null,
-        dtEntrada,
-        dtSaida,
-        numHospedes ? Number(numHospedes) : null,
-        status || null,
+        entradaFinal,
+        saidaFinal,
+        hospedesFinal,
+        statusFinal,
         Number(id)
       ]
     );
