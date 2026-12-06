@@ -155,44 +155,6 @@
       </form>
     </section>
 
-    <!-- Cadastrar Novo Funcionário (visível apenas para Gerente) -->
-    <section class="card" id="secaoNovoFuncionario" style="display:none;">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-        <h2 style="margin:0;">Cadastrar Novo Funcionário</h2>
-        <a href="/gerente.html" style="font-size:0.86rem; font-weight:800; color:var(--turquesa-dark); text-decoration:none;">
-          Abrir gestão completa da equipe →
-        </a>
-      </div>
-      <form id="formNovoFuncionario">
-        <div class="grid">
-          <div>
-            <label for="funcNome">Nome Completo *</label>
-            <input type="text" id="funcNome" placeholder="Ex.: Carlos Eduardo Lima" required />
-          </div>
-          <div>
-            <label for="funcCpf">CPF (11 dígitos) *</label>
-            <input type="text" id="funcCpf" maxlength="14" placeholder="Somente números ou 000.000.000-00" required />
-          </div>
-          <div>
-            <label for="funcCargo">Cargo *</label>
-            <input type="text" id="funcCargo" placeholder="Ex.: Recepcionista" required />
-          </div>
-          <div>
-            <label for="funcDtAdmissao">Data de Admissão *</label>
-            <input type="date" id="funcDtAdmissao" required />
-          </div>
-          <div>
-            <label for="funcSalario">Salário (R$) *</label>
-            <input type="number" id="funcSalario" step="0.01" min="0" placeholder="Ex.: 2500.00" required />
-          </div>
-        </div>
-        <div style="margin-top:14px;">
-          <button type="submit" class="acao btn-salvar">Cadastrar Funcionário</button>
-        </div>
-        <div id="msgFuncionario" class="msg"></div>
-      </form>
-    </section>
-
     <!-- Painel de Reagendamento -->
     <section class="card" id="painelReagendar" style="display:none; border-color: var(--turquesa);">
       <h2 id="tituloReagendar">Reagendar Reserva</h2>
@@ -281,9 +243,6 @@
       linkGerente.textContent = 'Gerenciar Funcionários';
       linkGerente.className = 'btn-gerente';
       document.getElementById('navAdmin').prepend(linkGerente);
-
-      document.getElementById('secaoNovoFuncionario').style.display = 'block';
-      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
     }
 
     document.getElementById('btnSair').addEventListener('click', () => {
@@ -293,7 +252,6 @@
 
     let todasReservas = [];
     const msgEl = document.getElementById('msg');
-    const msgFuncEl = document.getElementById('msgFuncionario');
     const selectHospede = document.getElementById('novoIdHospede');
     const camposNovoHospede = document.getElementById('camposNovoHospede');
 
@@ -376,36 +334,6 @@
         </tr>
       `).join('');
     }
-
-    // Cadastrar novo funcionário
-    document.getElementById('formNovoFuncionario').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      msgFuncEl.className = 'msg';
-
-      const payload = {
-        nome: document.getElementById('funcNome').value.trim(),
-        cpf: document.getElementById('funcCpf').value.trim(),
-        cargo: document.getElementById('funcCargo').value.trim(),
-        dtAdmissao: document.getElementById('funcDtAdmissao').value || null,
-        salario: document.getElementById('funcSalario').value
-      };
-
-      const res = await fetch('/api/funcionarios', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        mostrarMsg(data.erro || 'Erro ao cadastrar funcionário.', 'erro', msgFuncEl);
-        return;
-      }
-
-      mostrarMsg(data.mensagem, 'sucesso', msgFuncEl);
-      document.getElementById('formNovoFuncionario').reset();
-      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
-    });
 
     // Cadastrar nova reserva
     document.getElementById('formNovaReserva').addEventListener('submit', async (e) => {
