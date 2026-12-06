@@ -89,7 +89,7 @@ app.get('/api/opcoes', async (req, res) => {
       SELECT q.idQuarto, q.numero, q.andar, q.status,
              t.idTipoQuarto, t.nome AS tipoNome, t.descricao, t.capacidade, t.valorDiaria
       FROM quarto q
-      INNER JOIN tipoquarto t ON t.idTipoQuarto = q.idTipoQuarto
+      INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
       ORDER BY q.numero
     `);
     const [funcionarios] = await pool.query(
@@ -118,7 +118,7 @@ app.get('/api/reservas', async (req, res) => {
       FROM reserva r
       INNER JOIN hospede h ON h.idHospede = r.idHospede
       INNER JOIN quarto q ON q.idQuarto = r.idQuarto
-      INNER JOIN tipoquarto t ON t.idTipoQuarto = q.idTipoQuarto
+      INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
       INNER JOIN funcionario f ON f.idFuncionario = r.idFuncionario
       WHERE 1=1
     `;
@@ -146,13 +146,21 @@ app.get('/api/reservas', async (req, res) => {
   }
 });
 
-// Criar reserva (exclusivo do funcionário/admin)
+// Criar reserva (hóspede ou funcionário/admin)
 app.post('/api/reservas', async (req, res) => {
   try {
-    const { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
+    let { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
 
-    if (!idHospede || !idQuarto || !idFuncionario || !dtEntrada || !dtSaida || !numHospedes) {
+    if (!idHospede || !idQuarto || !dtEntrada || !dtSaida || !numHospedes) {
       return res.status(400).json({ erro: 'Preencha todos os campos obrigatórios da reserva.' });
+    }
+
+    if (!idFuncionario) {
+      const [funcs] = await pool.query('SELECT idFuncionario FROM funcionario ORDER BY idFuncionario ASC LIMIT 1');
+      if (!funcs.length) {
+        return res.status(400).json({ erro: 'Nenhum funcionário disponível para vincular à reserva.' });
+      }
+      idFuncionario = funcs[0].idFuncionario;
     }
 
     const [result] = await pool.query(
