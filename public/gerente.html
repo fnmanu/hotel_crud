@@ -11,7 +11,6 @@
       --roxo-dark: #4c1d95;
       --roxo-suave: #f5f3ff;
       --roxo-borda: #ddd6fe;
-      --dourado: #d97706;
       --vermelho: #dc2626;
       --fundo: #faf8ff;
       --texto: #1e1b4b;
@@ -53,7 +52,7 @@
     .btn-excluir { background: var(--vermelho); }
     .btn-salvar { background: var(--roxo-dark); padding: 10px 18px; font-size: 0.88rem; }
     .btn-sec { background: #64748b; padding: 10px 18px; font-size: 0.88rem; }
-    .msg { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; }
+    .msg { margin-top: 12px; padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; }
     .msg.erro { display: block; background: #fee2e2; color: #991b1b; }
     .msg.sucesso { display: block; background: #dcfce7; color: #166534; }
   </style>
@@ -72,6 +71,39 @@
   </header>
 
   <main class="container">
+    <!-- Adicionar Novo Funcionário -->
+    <section class="card">
+      <h2>Cadastrar Novo Funcionário</h2>
+      <form id="formNovoFuncionario">
+        <div class="grid">
+          <div>
+            <label for="funcNome">Nome Completo *</label>
+            <input type="text" id="funcNome" placeholder="Ex.: Carlos Eduardo Lima" required />
+          </div>
+          <div>
+            <label for="funcCpf">CPF (11 dígitos) *</label>
+            <input type="text" id="funcCpf" maxlength="14" placeholder="Somente números ou 000.000.000-00" required />
+          </div>
+          <div>
+            <label for="funcCargo">Cargo *</label>
+            <input type="text" id="funcCargo" placeholder="Ex.: Recepcionista, Gerente..." required />
+          </div>
+          <div>
+            <label for="funcDtAdmissao">Data de Admissão *</label>
+            <input type="date" id="funcDtAdmissao" required />
+          </div>
+          <div>
+            <label for="funcSalario">Salário (R$) *</label>
+            <input type="number" id="funcSalario" step="0.01" min="0" placeholder="Ex.: 2800.00" required />
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button type="submit" class="acao btn-salvar">Cadastrar Funcionário</button>
+        </div>
+      </form>
+      <div id="msg" class="msg"></div>
+    </section>
+
     <!-- Painel de Edição de Funcionário -->
     <section class="card" id="painelEditar" style="display:none; border-color: var(--roxo);">
       <h2 id="tituloEditar">Editar Funcionário</h2>
@@ -109,7 +141,6 @@
     <!-- Gerenciar Funcionários -->
     <section class="card">
       <h2 id="tituloLista">Gerenciar Funcionários</h2>
-      <div id="msg" class="msg"></div>
       <div class="filtros">
         <input type="text" id="campoBusca" placeholder="Buscar por nome, CPF ou cargo..." />
       </div>
@@ -143,6 +174,7 @@
     }
 
     document.getElementById('infoGerente').textContent = `Gerente: ${sessao.nome} (${sessao.cargo})`;
+    document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
 
     document.getElementById('btnSair').addEventListener('click', () => {
       sessionStorage.removeItem('usuarioLogado');
@@ -204,6 +236,36 @@
         `;
       }).join('');
     }
+
+    document.getElementById('formNovoFuncionario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgEl.className = 'msg';
+
+      const payload = {
+        nome: document.getElementById('funcNome').value.trim(),
+        cpf: document.getElementById('funcCpf').value.trim(),
+        cargo: document.getElementById('funcCargo').value.trim(),
+        dtAdmissao: document.getElementById('funcDtAdmissao').value,
+        salario: document.getElementById('funcSalario').value
+      };
+
+      const res = await fetch('/api/funcionarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Erro ao cadastrar funcionário.', 'erro');
+        return;
+      }
+
+      mostrarMsg(data.mensagem, 'sucesso');
+      document.getElementById('formNovoFuncionario').reset();
+      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
+      await carregarFuncionarios();
+    });
 
     window.abrirEditar = function(idFuncionario) {
       const f = listaFuncionarios.find(item => item.idFuncionario === idFuncionario);
