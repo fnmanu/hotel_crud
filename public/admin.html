@@ -24,10 +24,14 @@
     }
     header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; }
     header p { margin: 4px 0 0; font-size: 0.86rem; opacity: 0.95; }
-    nav { display: flex; gap: 10px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
     nav a, nav button {
       color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 999px;
       background: rgba(255,255,255,0.2); font-size: 0.86rem; font-weight: 700; border: none; cursor: pointer;
+    }
+    nav a.btn-gerente {
+      background: var(--sol);
+      color: #1e293b;
     }
     nav button.sair { background: #1e293b; }
     .container { max-width: 1220px; margin: 26px auto; padding: 0 16px; display: grid; gap: 22px; }
@@ -70,7 +74,7 @@
       <h1>☀ Hotel Sol & Mar — Painel do Funcionário</h1>
       <p id="infoFuncionario">Carregando...</p>
     </div>
-    <nav>
+    <nav id="navAdmin">
       <a href="/index.html">← Home</a>
       <button type="button" class="sair" id="btnSair">Sair</button>
     </nav>
@@ -151,9 +155,14 @@
       </form>
     </section>
 
-    <!-- Cadastrar Novo Funcionário -->
-    <section class="card">
-      <h2>Cadastrar Novo Funcionário</h2>
+    <!-- Cadastrar Novo Funcionário (visível apenas para Gerente) -->
+    <section class="card" id="secaoNovoFuncionario" style="display:none;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">Cadastrar Novo Funcionário</h2>
+        <a href="/gerente.html" style="font-size:0.86rem; font-weight:800; color:var(--turquesa-dark); text-decoration:none;">
+          Abrir gestão completa da equipe →
+        </a>
+      </div>
       <form id="formNovoFuncionario">
         <div class="grid">
           <div>
@@ -169,16 +178,12 @@
             <input type="text" id="funcCargo" placeholder="Ex.: Recepcionista" required />
           </div>
           <div>
-            <label for="funcDtAdmissao">Data de Admissão</label>
-            <input type="date" id="funcDtAdmissao" />
+            <label for="funcDtAdmissao">Data de Admissão *</label>
+            <input type="date" id="funcDtAdmissao" required />
           </div>
           <div>
-            <label for="funcTelefone">Telefone</label>
-            <input type="text" id="funcTelefone" placeholder="(28) 99999-0000" />
-          </div>
-          <div>
-            <label for="funcEmail">E-mail</label>
-            <input type="email" id="funcEmail" placeholder="funcionario@hotelsolmar.com" />
+            <label for="funcSalario">Salário (R$) *</label>
+            <input type="number" id="funcSalario" step="0.01" min="0" placeholder="Ex.: 2500.00" required />
           </div>
         </div>
         <div style="margin-top:14px;">
@@ -267,7 +272,20 @@
       window.location.href = '/index.html';
     }
 
+    const ehGerente = String(sessao.cargo || '').toLowerCase().includes('gerente');
     document.getElementById('infoFuncionario').textContent = `Atendente: ${sessao.nome} (${sessao.cargo})`;
+
+    if (ehGerente) {
+      const linkGerente = document.createElement('a');
+      linkGerente.href = '/gerente.html';
+      linkGerente.textContent = 'Gerenciar Funcionários';
+      linkGerente.className = 'btn-gerente';
+      document.getElementById('navAdmin').prepend(linkGerente);
+
+      document.getElementById('secaoNovoFuncionario').style.display = 'block';
+      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
+    }
+
     document.getElementById('btnSair').addEventListener('click', () => {
       sessionStorage.removeItem('usuarioLogado');
       window.location.href = '/index.html';
@@ -369,8 +387,7 @@
         cpf: document.getElementById('funcCpf').value.trim(),
         cargo: document.getElementById('funcCargo').value.trim(),
         dtAdmissao: document.getElementById('funcDtAdmissao').value || null,
-        telefone: document.getElementById('funcTelefone').value.trim() || null,
-        email: document.getElementById('funcEmail').value.trim() || null
+        salario: document.getElementById('funcSalario').value
       };
 
       const res = await fetch('/api/funcionarios', {
@@ -387,6 +404,7 @@
 
       mostrarMsg(data.mensagem, 'sucesso', msgFuncEl);
       document.getElementById('formNovoFuncionario').reset();
+      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
     });
 
     // Cadastrar nova reserva
