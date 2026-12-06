@@ -137,28 +137,75 @@
       font-size: 0.8rem; color: var(--texto-suave); line-height: 1.5;
     }
 
-    /* Conteúdo Institucional */
-    .container { max-width: 1180px; margin: 36px auto; padding: 0 20px; display: grid; gap: 36px; }
-    .sec-header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    /* Conteúdo Institucional & Carrosséis Infinitos */
+    .container { max-width: 1180px; margin: 36px auto; padding: 0 20px; display: grid; gap: 40px; }
+    .sec-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
     .sec-header h2 { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--texto); }
     .sec-header p { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.92rem; }
 
-    .grid-cards {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;
+    .carrossel-controles { display: flex; gap: 8px; }
+    .btn-nav {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 2px solid var(--borda); background: #fff; color: var(--texto);
+      font-size: 1.15rem; font-weight: 800; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center;
     }
+    .btn-nav:hover {
+      background: var(--turquesa); border-color: var(--turquesa); color: #fff;
+    }
+
+    .scroll-infinito {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      padding: 6px 2px 14px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .scroll-infinito::-webkit-scrollbar { display: none; }
+    .scroll-infinito.arrastando { cursor: grabbing; }
+
     .card-item {
+      flex: 0 0 290px;
       background: #fff; border: 2px solid var(--borda); border-radius: 16px;
-      padding: 20px; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; transition: border-color 0.2s, box-shadow 0.2s;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .card-item:hover { border-color: var(--sol); transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.05); }
+    .card-item:hover {
+      border-color: var(--sol);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.06);
+    }
+
+    .card-area {
+      flex: 0 0 330px;
+    }
+
     .pill {
       display: inline-block; width: fit-content; padding: 4px 10px; border-radius: 999px;
       font-size: 0.75rem; font-weight: 700; margin-bottom: 10px;
     }
     .pill-quarto { background: #fff3eb; color: var(--coral); }
     .pill-servico { background: #e6f7f5; color: var(--turquesa-dark); }
-    .card-item h4 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 700; }
+    .card-item h4 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 800; }
     .card-item p { margin: 0 0 14px; font-size: 0.88rem; color: var(--texto-suave); line-height: 1.5; }
+
+    .lista-itens-area {
+      list-style: none; padding: 0; margin: 0 0 14px;
+      display: grid; gap: 8px;
+    }
+    .lista-itens-area li {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+      font-size: 0.85rem; padding-bottom: 6px; border-bottom: 1px dashed #f1f5f9;
+    }
+    .lista-itens-area li:last-child { border-bottom: none; padding-bottom: 0; }
+    .item-nome { font-weight: 600; color: var(--texto); }
+    .item-preco { font-weight: 800; color: var(--turquesa-dark); white-space: nowrap; }
+
     .preco-linha {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding-top: 12px; border-top: 1px solid #f1f5f9;
@@ -283,20 +330,28 @@
       <div class="sec-header">
         <div>
           <h2>Nossas Acomodações</h2>
-          <p>Categorias disponíveis diretamente do catálogo do hotel</p>
+          <p>Deslize continuamente pelas categorias disponíveis no hotel</p>
+        </div>
+        <div class="carrossel-controles">
+          <button type="button" class="btn-nav" id="prevTipos" aria-label="Anterior">‹</button>
+          <button type="button" class="btn-nav" id="nextTipos" aria-label="Próximo">›</button>
         </div>
       </div>
-      <div class="grid-cards" id="listaTipos"></div>
+      <div class="scroll-infinito" id="listaTipos"></div>
     </section>
 
     <section id="servicos">
       <div class="sec-header">
         <div>
-          <h2>Serviços & Comodidades</h2>
-          <p>Tudo para tornar sua estadia ainda mais especial</p>
+          <h2>Serviços & Comodidades por Área</h2>
+          <p>Explore nossas áreas de atendimento durante a sua estadia</p>
+        </div>
+        <div class="carrossel-controles">
+          <button type="button" class="btn-nav" id="prevServicos" aria-label="Anterior">‹</button>
+          <button type="button" class="btn-nav" id="nextServicos" aria-label="Próximo">›</button>
         </div>
       </div>
-      <div class="grid-cards" id="listaServicos"></div>
+      <div class="scroll-infinito" id="listaServicos"></div>
     </section>
   </main>
 
@@ -346,6 +401,103 @@
     abaLogin.addEventListener('click', () => trocarAba(false));
     abaPrimeiroAcesso.addEventListener('click', () => trocarAba(true));
 
+    // Configura scroll infinito em loop (ao chegar no último item volta ao primeiro)
+    function iniciarScrollInfinito(container, itensHtml, prevBtn, nextBtn, velocidade = 0.55) {
+      if (!itensHtml.length) return;
+
+      // Duplica os itens para transição contínua sem salto visual
+      container.innerHTML = itensHtml.join('') + itensHtml.join('');
+
+      let pausado = false;
+      let arrastando = false;
+      let inicioX = 0;
+      let scrollInicial = 0;
+
+      function ajustarLoop() {
+        const metade = container.scrollWidth / 2;
+        if (metade <= 0) return;
+        if (container.scrollLeft >= metade) {
+          container.scrollLeft -= metade;
+        } else if (container.scrollLeft <= 0) {
+          container.scrollLeft += metade;
+        }
+      }
+
+      container.addEventListener('scroll', ajustarLoop);
+      container.addEventListener('mouseenter', () => { pausado = true; });
+      container.addEventListener('mouseleave', () => { pausado = false; arrastando = false; container.classList.remove('arrastando'); });
+
+      container.addEventListener('mousedown', (e) => {
+        arrastando = true;
+        pausado = true;
+        container.classList.add('arrastando');
+        inicioX = e.pageX - container.offsetLeft;
+        scrollInicial = container.scrollLeft;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (arrastando) {
+          arrastando = false;
+          pausado = false;
+          container.classList.remove('arrastando');
+        }
+      });
+
+      container.addEventListener('mousemove', (e) => {
+        if (!arrastando) return;
+        e.preventDefault();
+        const x = e.pageX - container.offsetLeft;
+        const deslocamento = (x - inicioX) * 1.4;
+        container.scrollLeft = scrollInicial - deslocamento;
+      });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          const metade = container.scrollWidth / 2;
+          if (container.scrollLeft < 320 && metade > 0) {
+            container.scrollLeft += metade;
+          }
+          container.scrollBy({ left: -310, behavior: 'smooth' });
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          container.scrollBy({ left: 310, behavior: 'smooth' });
+        });
+      }
+
+      function animar() {
+        if (!pausado && !arrastando) {
+          container.scrollLeft += velocidade;
+        }
+        requestAnimationFrame(animar);
+      }
+
+      requestAnimationFrame(animar);
+    }
+
+    function classificarAreaServico(servico) {
+      const texto = `${servico.nome || ''} ${servico.descricao || ''}`.toLowerCase();
+
+      if (/(frigobar|água|agua|refrigerante|suco|cerveja|vinho|snack|amendoim|chocolate|bebida)/.test(texto)) {
+        return { ordem: 1, area: 'Frigobar', tag: 'Frigobar & Bebidas' };
+      }
+      if (/(restaurante|café|cafe|almoço|almoco|jantar|refeição|refeicao|buffet|room service|prato|sobremesa|lanche)/.test(texto)) {
+        return { ordem: 2, area: 'Restaurante', tag: 'Gastronomia & Room Service' };
+      }
+      if (/(spa|massagem|sauna|hidro|relax|estética|estetica|beleza|terapia|piscina|academia)/.test(texto)) {
+        return { ordem: 3, area: 'Spa & Bem-Estar', tag: 'Relaxamento & Lazer' };
+      }
+      if (/(lavanderia|passadoria|lavagem|roupa|tinturaria)/.test(texto)) {
+        return { ordem: 4, area: 'Lavanderia', tag: 'Cuidados & Conveniência' };
+      }
+      if (/(transfer|traslado|estacionamento|passeio|tour|guia|bicicleta|aluguel|transporte)/.test(texto)) {
+        return { ordem: 5, area: 'Transfer & Passeios', tag: 'Mobilidade & Experiências' };
+      }
+      return { ordem: 6, area: 'Conveniência & Extras', tag: 'Serviços do Hotel' };
+    }
+
     async function carregarCatalogo() {
       const categoriasAlvo = [
         { chave: 'standard', titulo: 'Quarto Standard', descricaoPadrao: 'Acomodação confortável com cama, ar-condicionado, TV e frigobar.' },
@@ -360,62 +512,94 @@
         const dados = await res.json();
         const quartos = dados.quartos || [];
 
-        const cards = categoriasAlvo.map(cat => {
+        const cardsQuartos = categoriasAlvo.map(cat => {
           const correspondentes = quartos.filter(q =>
             String(q.tipoNome || '').toLowerCase().includes(cat.chave)
           );
 
-          if (!correspondentes.length) {
-            return {
-              titulo: cat.titulo,
-              descricao: cat.descricaoPadrao,
-              valorDiaria: null,
-              capacidade: null
-            };
-          }
+          const menorDiaria = correspondentes.length
+            ? Math.min(...correspondentes.map(q => Number(q.valorDiaria || 0)))
+            : null;
+          const maiorCapacidade = correspondentes.length
+            ? Math.max(...correspondentes.map(q => Number(q.capacidade || 1)))
+            : null;
 
-          const menorDiaria = Math.min(...correspondentes.map(q => Number(q.valorDiaria || 0)));
-          const maiorCapacidade = Math.max(...correspondentes.map(q => Number(q.capacidade || 1)));
-
-          return {
-            titulo: cat.titulo,
-            descricao: cat.descricaoPadrao,
-            valorDiaria: menorDiaria,
-            capacidade: maiorCapacidade
-          };
+          return `
+            <div class="card-item">
+              <div>
+                <span class="pill pill-quarto">Acomodação</span>
+                <h4>${cat.titulo}</h4>
+                <p>${cat.descricaoPadrao}</p>
+              </div>
+              <div class="preco-linha">
+                <span class="preco">${
+                  menorDiaria !== null
+                    ? `A partir de R$ ${menorDiaria.toFixed(2)} <small>/noite</small>`
+                    : 'Consulte'
+                }</span>
+                <span class="cap">${maiorCapacidade !== null ? `Até ${maiorCapacidade} hósp.` : ''}</span>
+              </div>
+            </div>
+          `;
         });
 
-        document.getElementById('listaTipos').innerHTML = cards.map(t => `
-          <div class="card-item">
-            <div>
-              <span class="pill pill-quarto">Acomodação</span>
-              <h4>${t.titulo}</h4>
-              <p>${t.descricao}</p>
-            </div>
-            <div class="preco-linha">
-              <span class="preco">${
-                t.valorDiaria !== null
-                  ? `A partir de R$ ${t.valorDiaria.toFixed(2)} <small>/noite</small>`
-                  : 'Consulte'
-              }</span>
-              <span class="cap">${t.capacidade !== null ? `Até ${t.capacidade} hósp.` : ''}</span>
-            </div>
-          </div>
-        `).join('');
+        iniciarScrollInfinito(
+          document.getElementById('listaTipos'),
+          cardsQuartos,
+          document.getElementById('prevTipos'),
+          document.getElementById('nextTipos'),
+          0.55
+        );
 
-        document.getElementById('listaServicos').innerHTML = (dados.servicos || []).slice(0, 8).map(s => `
-          <div class="card-item">
-            <div>
-              <span class="pill pill-servico">Serviço Extra</span>
-              <h4>${s.nome}</h4>
-              <p>${s.descricao || 'Disponível durante toda a sua hospedagem.'}</p>
+        // Agrupa os serviços por área
+        const servicos = dados.servicos || [];
+        const mapaAreas = new Map();
+
+        for (const s of servicos) {
+          const infoArea = classificarAreaServico(s);
+          if (!mapaAreas.has(infoArea.area)) {
+            mapaAreas.set(infoArea.area, {
+              ordem: infoArea.ordem,
+              area: infoArea.area,
+              tag: infoArea.tag,
+              itens: []
+            });
+          }
+          mapaAreas.get(infoArea.area).itens.push(s);
+        }
+
+        const areasOrdenadas = Array.from(mapaAreas.values()).sort((a, b) => a.ordem - b.ordem);
+        const cardsServicos = areasOrdenadas.map(grupo => {
+          const menorPreco = Math.min(...grupo.itens.map(i => Number(i.valUn || 0)));
+          const listaHtml = grupo.itens.map(i => `
+            <li>
+              <span class="item-nome">${i.nome}</span>
+              <span class="item-preco">R$ ${Number(i.valUn).toFixed(2)}</span>
+            </li>
+          `).join('');
+
+          return `
+            <div class="card-item card-area">
+              <div>
+                <span class="pill pill-servico">${grupo.tag}</span>
+                <h4>${grupo.area}</h4>
+                <ul class="lista-itens-area">${listaHtml}</ul>
+              </div>
+              <div class="preco-linha">
+                <span class="preco">A partir de R$ ${menorPreco.toFixed(2)}</span>
+                <span class="cap">${grupo.itens.length} serviço(s)</span>
+              </div>
             </div>
-            <div class="preco-linha">
-              <span class="preco">R$ ${Number(s.valUn).toFixed(2)}</span>
-              <span class="cap">Por unidade</span>
-            </div>
-          </div>
-        `).join('');
+          `;
+        });
+
+        iniciarScrollInfinito(
+          document.getElementById('listaServicos'),
+          cardsServicos,
+          document.getElementById('prevServicos'),
+          document.getElementById('nextServicos'),
+          0.55
+        );
       } catch (err) {
         console.error('Erro ao carregar dados:', err);
       }
