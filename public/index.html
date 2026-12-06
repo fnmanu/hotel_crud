@@ -144,7 +144,7 @@
     .sec-header p { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.92rem; }
 
     .grid-cards {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;
     }
     .card-item {
       background: #fff; border: 2px solid var(--borda); border-radius: 16px;
@@ -160,11 +160,11 @@
     .card-item h4 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 700; }
     .card-item p { margin: 0 0 14px; font-size: 0.88rem; color: var(--texto-suave); line-height: 1.5; }
     .preco-linha {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding-top: 12px; border-top: 1px solid #f1f5f9;
     }
-    .preco { font-size: 1.05rem; font-weight: 800; color: var(--turquesa-dark); }
-    .cap { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); }
+    .preco { font-size: 1.02rem; font-weight: 800; color: var(--turquesa-dark); }
+    .cap { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); white-space: nowrap; }
 
     footer {
       background: #1e293b; color: #cbd5e1; text-align: center;
@@ -195,7 +195,7 @@
         <h2>Dias iluminados, conforto completo e reservas sem complicação.</h2>
         <p>
           O <strong>Hotel Sol & Mar</strong> reúne <strong>120 quartos</strong> em <strong>12 andares</strong>
-          com vista para o jardim, piscina, cidade e montanha. Entre na sua conta ou faça seu primeiro cadastro
+          nas categorias Standard, Superior, Luxo, Master e Presidencial. Entre na sua conta ou faça seu primeiro cadastro
           para reservar sua estadia.
         </p>
         <div class="hero-badges">
@@ -272,7 +272,7 @@
 
         <div class="dica-perfis">
           <strong>• Primeiro cadastro:</strong> cria sua conta de hóspede na hora e abre sua área para reservar.<br />
-          <strong>• Funcionário:</strong> acesse com CPF de atendente para gerir reservas e cadastrar funcionários.
+          <strong>• Funcionário:</strong> acesse com CPF de atendente para gerir reservas, hospedagens e faturamento.
         </div>
       </div>
     </div>
@@ -307,8 +307,9 @@
   <script>
     const sessao = JSON.parse(sessionStorage.getItem('usuarioLogado') || 'null');
     if (sessao) {
-      const destino = sessao.perfil === 'cliente' ? '/hospede.html' : '/admin.html';
-      const texto = sessao.perfil === 'cliente' ? 'Minha Área (Hóspede)' : 'Painel Admin';
+      const ehGerente = sessao.perfil === 'funcionario' && String(sessao.cargo || '').toLowerCase().includes('gerente');
+      const destino = sessao.perfil === 'cliente' ? '/hospede.html' : (ehGerente ? '/gerente.html' : '/admin.html');
+      const texto = sessao.perfil === 'cliente' ? 'Minha Área (Hóspede)' : (ehGerente ? 'Painel do Gerente' : 'Painel Admin');
       document.getElementById('navSessao').innerHTML +=
         `<a href="${destino}" class="btn-atalho">${texto}</a>`;
     }
@@ -346,29 +347,58 @@
     abaPrimeiroAcesso.addEventListener('click', () => trocarAba(true));
 
     async function carregarCatalogo() {
+      const categoriasAlvo = [
+        { chave: 'standard', titulo: 'Quarto Standard', descricaoPadrao: 'Acomodação confortável com cama, ar-condicionado, TV e frigobar.' },
+        { chave: 'superior', titulo: 'Quarto Superior', descricaoPadrao: 'Acomodação ampliada com mais espaço e comodidades completas para a estadia.' },
+        { chave: 'luxo', titulo: 'Quarto Luxo', descricaoPadrao: 'Categoria sofisticada com acabamento superior e maior conforto.' },
+        { chave: 'master', titulo: 'Quarto Master', descricaoPadrao: 'Suíte espaçosa com estrutura diferenciada e serviços exclusivos.' },
+        { chave: 'presidencial', titulo: 'Quarto Presidencial', descricaoPadrao: 'Nossa categoria mais exclusiva, com amplo espaço e máximo conforto.' }
+      ];
+
       try {
         const res = await fetch('/api/opcoes');
         const dados = await res.json();
+        const quartos = dados.quartos || [];
 
-        const tiposUnicos = [];
-        const vistos = new Set();
-        for (const q of (dados.quartos || [])) {
-          if (!vistos.has(q.idTipoQuarto)) {
-            vistos.add(q.idTipoQuarto);
-            tiposUnicos.push(q);
+        const cards = categoriasAlvo.map(cat => {
+          const correspondentes = quartos.filter(q =>
+            String(q.tipoNome || '').toLowerCase().includes(cat.chave)
+          );
+
+          if (!correspondentes.length) {
+            return {
+              titulo: cat.titulo,
+              descricao: cat.descricaoPadrao,
+              valorDiaria: null,
+              capacidade: null
+            };
           }
-        }
 
-        document.getElementById('listaTipos').innerHTML = tiposUnicos.slice(0, 8).map(t => `
+          const menorDiaria = Math.min(...correspondentes.map(q => Number(q.valorDiaria || 0)));
+          const maiorCapacidade = Math.max(...correspondentes.map(q => Number(q.capacidade || 1)));
+
+          return {
+            titulo: cat.titulo,
+            descricao: cat.descricaoPadrao,
+            valorDiaria: menorDiaria,
+            capacidade: maiorCapacidade
+          };
+        });
+
+        document.getElementById('listaTipos').innerHTML = cards.map(t => `
           <div class="card-item">
             <div>
               <span class="pill pill-quarto">Acomodação</span>
-              <h4>${t.tipoNome}</h4>
-              <p>${t.descricao || 'Ambiente climatizado, Wi-Fi de alta velocidade e conforto completo.'}</p>
+              <h4>${t.titulo}</h4>
+              <p>${t.descricao}</p>
             </div>
             <div class="preco-linha">
-              <span class="preco">R$ ${Number(t.valorDiaria).toFixed(2)} <small>/noite</small></span>
-              <span class="cap">Até ${t.capacidade} hósp.</span>
+              <span class="preco">${
+                t.valorDiaria !== null
+                  ? `A partir de R$ ${t.valorDiaria.toFixed(2)} <small>/noite</small>`
+                  : 'Consulte'
+              }</span>
+              <span class="cap">${t.capacidade !== null ? `Até ${t.capacidade} hósp.` : ''}</span>
             </div>
           </div>
         `).join('');
