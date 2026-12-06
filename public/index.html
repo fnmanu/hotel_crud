@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Sol & Mar — Hospitalidade & Reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --coral: #ff6b4a;
+      --coral-dark: #e85535;
+      --sol: #ffb703;
+      --turquesa: #00a896;
+      --turquesa-dark: #028090;
+      --creme: #fffdf9;
+      --texto: #1e293b;
+      --texto-suave: #64748b;
+      --borda: #f1e8dc;
+    }
+
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { margin: 0; background: var(--creme); color: var(--texto); }
+
+    /* Navbar */
+    header {
+      background: #ffffff;
+      border-bottom: 2px solid var(--borda);
+      padding: 16px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--coral), var(--sol));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 1.2rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--texto); }
+    .brand span { font-size: 0.78rem; color: var(--turquesa-dark); font-weight: 600; display: block; }
+
+    nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    nav a {
+      text-decoration: none; color: var(--texto); font-weight: 600; font-size: 0.9rem;
+      padding: 8px 14px; border-radius: 999px; transition: 0.2s;
+    }
+    nav a:hover { background: #fff3eb; color: var(--coral); }
+    nav a.btn-atalho {
+      background: var(--turquesa); color: #fff;
+    }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(120deg, #ff6b4a 0%, #ff9e44 52%, #ffb703 100%);
+      color: #fff;
+      padding: 48px 24px 64px;
+    }
+    .hero-inner {
+      max-width: 1180px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero-inner { grid-template-columns: 1fr; }
+    }
+    .tag-hero {
+      display: inline-block; background: rgba(255,255,255,0.22);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      margin-bottom: 14px; backdrop-filter: blur(4px);
+    }
+    .hero h2 { margin: 0 0 14px; font-size: 2.2rem; line-height: 1.2; font-weight: 800; }
+    .hero p { margin: 0 0 22px; font-size: 1.02rem; line-height: 1.6; opacity: 0.96; }
+
+    .hero-badges { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero-badge {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+      padding: 12px 18px; border-radius: 14px;
+    }
+    .hero-badge strong { display: block; font-size: 1.3rem; font-weight: 800; }
+    .hero-badge span { font-size: 0.8rem; }
+
+    /* Card de Login na Home */
+    .login-card {
+      background: #ffffff; color: var(--texto);
+      border-radius: 20px; padding: 28px;
+      box-shadow: 0 18px 36px rgba(180, 60, 20, 0.22);
+    }
+    .login-card h3 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; color: var(--texto); }
+    .login-card .sub { margin: 0 0 18px; font-size: 0.86rem; color: var(--texto-suave); }
+
+    .campo { margin-bottom: 14px; }
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    select, input {
+      width: 100%; padding: 11px 13px; border: 2px solid #e2e8f0;
+      border-radius: 10px; font-size: 0.92rem; transition: 0.2s; background: #fff;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--turquesa); }
+
+    .btn-entrar {
+      width: 100%; background: var(--turquesa); color: #fff; border: none;
+      padding: 12px; border-radius: 10px; font-size: 0.96rem; font-weight: 700;
+      cursor: pointer; transition: 0.2s; margin-top: 4px;
+    }
+    .btn-entrar:hover { background: var(--turquesa-dark); transform: translateY(-1px); }
+
+    .msg {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      font-size: 0.86rem; display: none; font-weight: 600;
+    }
+    .msg.erro { display: block; background: #fee2e2; color: #991b1b; }
+
+    .dica-perfis {
+      margin-top: 16px; padding-top: 12px; border-top: 1px dashed #e2e8f0;
+      font-size: 0.8rem; color: var(--texto-suave); line-height: 1.5;
+    }
+
+    /* Conteúdo Institucional */
+    .container { max-width: 1180px; margin: 36px auto; padding: 0 20px; display: grid; gap: 36px; }
+    .sec-header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .sec-header h2 { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--texto); }
+    .sec-header p { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.92rem; }
+
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 18px;
+    }
+    .card-item {
+      background: #fff; border: 2px solid var(--borda); border-radius: 16px;
+      padding: 20px; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card-item:hover { border-color: var(--sol); transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.05); }
+    .pill {
+      display: inline-block; width: fit-content; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; margin-bottom: 10px;
+    }
+    .pill-quarto { background: #fff3eb; color: var(--coral); }
+    .pill-servico { background: #e6f7f5; color: var(--turquesa-dark); }
+    .card-item h4 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 700; }
+    .card-item p { margin: 0 0 14px; font-size: 0.88rem; color: var(--texto-suave); line-height: 1.5; }
+    .preco-linha {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 12px; border-top: 1px solid #f1f5f9;
+    }
+    .preco { font-size: 1.05rem; font-weight: 800; color: var(--turquesa-dark); }
+    .cap { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); }
+
+    footer {
+      background: #1e293b; color: #cbd5e1; text-align: center;
+      padding: 24px 16px; margin-top: 48px; font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">☀</div>
+      <div>
+        <h1>Hotel Sol & Mar</h1>
+        <span>Resort & Hospitalidade</span>
+      </div>
+    </div>
+    <nav id="navSessao">
+      <a href="#sobre">Sobre o Hotel</a>
+      <a href="#acomodacoes">Acomodações</a>
+      <a href="#servicos">Experiências & Serviços</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="sobre">
+    <div class="hero-inner">
+      <div>
+        <span class="tag-hero">✦ Bem-vindo ao seu refúgio perfeito</span>
+        <h2>Dias iluminados, conforto completo e reservas sem complicação.</h2>
+        <p>
+          O <strong>Hotel Sol & Mar</strong> reúne <strong>120 quartos</strong> em <strong>12 andares</strong>
+          com vista para o jardim, piscina, cidade e montanha. Entre na sua conta para gerenciar sua estadia
+          ou administrar as reservas do hotel.
+        </p>
+        <div class="hero-badges">
+          <div class="hero-badge">
+            <strong>120</strong>
+            <span>Acomodações</span>
+          </div>
+          <div class="hero-badge">
+            <strong>4.9 ★</strong>
+            <span>Avaliação Hóspedes</span>
+          </div>
+          <div class="hero-badge">
+            <strong>24h</strong>
+            <span>Recepção & Room Service</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulário de Login integrado na Home -->
+      <div class="login-card">
+        <h3>Acesse sua Conta</h3>
+        <p class="sub">Escolha seu perfil e informe seu CPF cadastrado.</p>
+
+        <form id="formLogin">
+          <div class="campo">
+            <label for="perfil">Sou *</label>
+            <select id="perfil" required>
+              <option value="cliente">Cliente (Hóspede)</option>
+              <option value="funcionario">Funcionário / Administrador</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="cpf">CPF (11 dígitos) *</label>
+            <input type="text" id="cpf" maxlength="14" placeholder="Digite apenas os números" required />
+          </div>
+
+          <button type="submit" class="btn-entrar">Entrar no Portal →</button>
+          <div id="msgErro" class="msg"></div>
+        </form>
+
+        <div class="dica-perfis">
+          <strong>• Cliente:</strong> faça novas reservas, edite datas/quartos e acompanhe seu histórico.<br />
+          <strong>• Funcionário:</strong> consulte todas as reservas, reagende, cancele ou exclua.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <section id="acomodacoes">
+      <div class="sec-header">
+        <div>
+          <h2>Nossas Acomodações</h2>
+          <p>Categorias disponíveis diretamente do catálogo do hotel</p>
+        </div>
+      </div>
+      <div class="grid-cards" id="listaTipos"></div>
+    </section>
+
+    <section id="servicos">
+      <div class="sec-header">
+        <div>
+          <h2>Serviços & Comodidades</h2>
+          <p>Tudo para tornar sua estadia ainda mais especial</p>
+        </div>
+      </div>
+      <div class="grid-cards" id="listaServicos"></div>
+    </section>
+  </main>
+
+  <footer>
+    Hotel Sol & Mar • Sistema de Gestão Hoteleira (COM10129 Banco de Dados)
+  </footer>
+
+  <script>
+    const sessao = JSON.parse(sessionStorage.getItem('usuarioLogado') || 'null');
+    if (sessao) {
+      const destino = sessao.perfil === 'cliente' ? '/hospede.html' : '/admin.html';
+      const texto = sessao.perfil === 'cliente' ? 'Minha Área (Hóspede)' : 'Painel Admin';
+      document.getElementById('navSessao').innerHTML +=
+        `<a href="${destino}" class="btn-atalho">${texto}</a>`;
+    }
+
+    async function carregarCatalogo() {
+      try {
+        const res = await fetch('/api/opcoes');
+        const dados = await res.json();
+
+        const tiposUnicos = [];
+        const vistos = new Set();
+        for (const q of (dados.quartos || [])) {
+          if (!vistos.has(q.idTipoQuarto)) {
+            vistos.add(q.idTipoQuarto);
+            tiposUnicos.push(q);
+          }
+        }
+
+        document.getElementById('listaTipos').innerHTML = tiposUnicos.slice(0, 8).map(t => `
+          <div class="card-item">
+            <div>
+              <span class="pill pill-quarto">Acomodação</span>
+              <h4>${t.tipoNome}</h4>
+              <p>${t.descricao || 'Ambiente climatizado, Wi-Fi de alta velocidade e conforto completo.'}</p>
+            </div>
+            <div class="preco-linha">
+              <span class="preco">R$ ${Number(t.valorDiaria).toFixed(2)} <small>/noite</small></span>
+              <span class="cap">Até ${t.capacidade} hósp.</span>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('listaServicos').innerHTML = (dados.servicos || []).slice(0, 8).map(s => `
+          <div class="card-item">
+            <div>
+              <span class="pill pill-servico">Serviço Extra</span>
+              <h4>${s.nome}</h4>
+              <p>${s.descricao || 'Disponível durante toda a sua hospedagem.'}</p>
+            </div>
+            <div class="preco-linha">
+              <span class="preco">R$ ${Number(s.valUn).toFixed(2)}</span>
+              <span class="cap">Por unidade</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Erro ao carregar dados:', err);
+      }
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgErro = document.getElementById('msgErro');
+      msgErro.className = 'msg';
+
+      const perfil = document.getElementById('perfil').value;
+      const cpfLimpo = document.getElementById('cpf').value.replace(/\D/g, '');
+
+      if (cpfLimpo.length !== 11) {
+        msgErro.textContent = 'Por favor, digite um CPF válido com 11 números.';
+        msgErro.className = 'msg erro';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ perfil, cpf: cpfLimpo })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          msgErro.textContent = data.erro || 'CPF não encontrado para este perfil.';
+          msgErro.className = 'msg erro';
+          return;
+        }
+
+        sessionStorage.setItem('usuarioLogado', JSON.stringify(data.usuario));
+        window.location.href = data.redirecionar;
+      } catch (err) {
+        msgErro.textContent = 'Não foi possível conectar ao servidor.';
+        msgErro.className = 'msg erro';
+      }
+    });
+
+    carregarCatalogo();
+  </script>
+</body>
+</html>
