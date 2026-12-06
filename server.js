@@ -426,4 +426,119 @@ app.post('/api/reservas', async (req, res) => {
         statusFinal,
         Number(hospedeResolvido.idHospede),
         Number(idQuarto),
-        Number
+        Number(idFuncionario)
+      ]
+    );
+
+    res.status(201).json({ idReserva: result.insertId, mensagem: 'Reserva cadastrada com sucesso.' });
+  } catch (err) {
+    const statusCode = err.sqlState === '45000' || err.errno === 3819 ? 400 : 500;
+    res.status(statusCode).json({ erro: err.sqlMessage || err.message });
+  }
+});
+
+// Editar ou reagendar reserva (usado tanto na edição do hóspede quanto no reagendamento do admin)
+app.put('/api/reservas/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { idHospede, idQuarto, idFuncionario, dtEntrada, dtSaida, numHospedes, status } = req.body;
+
+    const [atuais] = await pool.query(
+      'SELECT idQuarto, dtEntrada, dtSaida, numHospedes, status FROM reserva WHERE idReserva = ? LIMIT 1',
+      [Number(id)]
+    );
+    if (!atuais.length) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+
+    const atual = atuais[0];
+    const quartoFinal = idQuarto ? Number(idQuarto) : Number(atual.idQuarto);
+    const entradaFinal = dtEntrada || atual.dtEntrada;
+    const saidaFinal = dtSaida || atual.dtSaida;
+    const hospedesFinal = numHospedes ? Number(numHospedes) : Number(atual.numHospedes);
+    const statusFinal = status || atual.status;
+
+    const erroRegra = await validarCapacidadeEPeriodo(quartoFinal, entradaFinal, saidaFinal, hospedesFinal);
+    if (erroRegra) {
+      return res.status(400).json({ erro: erroRegra });
+    }
+
+    if (statusFinal === 'ATIVA') {
+      const conflito = await existeConflitoReserva(quartoFinal, entradaFinal, saidaFinal, Number(id));
+      if (conflito) {
+        return res.status(409).json({
+          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
+        });
+      }
+    }
+
+    const [result] = await pool.query(
+      `UPDATE reserva
+       SET idHospede = COALESCE(?, idHospede),
+           idQuarto = COALESCE(?, idQuarto),
+           idFuncionario = COALESCE(?, idFuncionario),
+           dtEntrada = ?,
+           dtSaida = ?,
+           numHospedes = COALESCE(?, numHospedes),
+           status = COALESCE(?, status)
+       WHERE idReserva = ?`,
+      [
+        idHospede ? Number(idHospede) : null,
+        quartoFinal,
+        idFuncionario ? Number(idFuncionario) : null,
+        entradaFinal,
+        saidaFinal,
+        hospedesFinal,
+        statusFinal,
+        Number(id)
+      ]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+    res.json({ mensagem: 'Reserva atualizada com sucesso.' });
+  } catch (err) {
+    const statusCode = err.sqlState === '45000' || err.errno === 3819 ? 400 : 500;
+    res.status(statusCode).json({ erro: err.sqlMessage || err.message });
+  }
+});
+
+// Cancelar reserva
+app.patch('/api/reservas/:id/cancelar', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [result] = await pool.query(
+      `UPDATE reserva SET status = 'CANCELADA' WHERE idReserva = ?`,
+      [Number(id)]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+    res.json({ mensagem: 'Reserva cancelada com sucesso.' });
+  } catch (err) {
+    res.status(500).json({ erro: err.sqlMessage || err.message });
+  }
+});
+
+// Excluir reserva
+app.delete('/api/reservas/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [result] = await pool.query('DELETE FROM reserva WHERE idReserva = ?', [Number(id)]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+    res.json({ mensagem: 'Reserva excluída com sucesso.' });
+  } catch (err) {
+    const statusCode = err.errno === 1451 ? 409 : 500;
+    res.status(statusCode).json({
+      erro: err.errno === 1451
+        ? 'Não é possível excluir: existe uma hospedagem vinculada a esta reserva.'
+        : (err.sqlMessage || err.message)
+    });
+  }
+});
+
+const PORT = Number(process.env.PORT || 3000);
+app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`));
