@@ -70,6 +70,7 @@ async function resolverHospede({
   idHospede,
   novoHospedeNome,
   novoHospedeCpf,
+  novoHospedeDtNascimento,
   novoHospedeTelefone,
   novoHospedeEmail,
   novoHospedeCidade,
@@ -95,12 +96,17 @@ async function resolverHospede({
     return { idHospede: existentes[0].idHospede };
   }
 
+  const dataNascFinal = novoHospedeDtNascimento
+    ? String(novoHospedeDtNascimento).slice(0, 10)
+    : '2000-01-01';
+
   const [insertHospede] = await pool.query(
-    `INSERT INTO hospede (nome, cpf, telefone, email, cidade, uf)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO hospede (nome, cpf, dtNascimento, telefone, email, cidade, uf)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       nomeLimpo,
       cpfLimpo,
+      dataNascFinal,
       novoHospedeTelefone ? String(novoHospedeTelefone).trim() : null,
       novoHospedeEmail ? String(novoHospedeEmail).trim() : null,
       novoHospedeCidade ? String(novoHospedeCidade).trim() : null,
@@ -245,6 +251,7 @@ app.post('/api/reservas', async (req, res) => {
       idHospede,
       novoHospedeNome,
       novoHospedeCpf,
+      novoHospedeDtNascimento,
       novoHospedeTelefone,
       novoHospedeEmail,
       novoHospedeCidade,
@@ -280,6 +287,7 @@ app.post('/api/reservas', async (req, res) => {
       idHospede,
       novoHospedeNome,
       novoHospedeCpf,
+      novoHospedeDtNascimento,
       novoHospedeTelefone,
       novoHospedeEmail,
       novoHospedeCidade,
