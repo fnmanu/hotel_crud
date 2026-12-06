@@ -1,6 +1,6 @@
 # ☀ Hotel Sol & Mar — Sistema de Gestão Hoteleira (`hotel-crud`)
 
-Sistema web completo para gestão hoteleira desenvolvido com **Node.js**, **Express** e **MySQL**, construído para a disciplina **COM10129 — Banco de Dados** da **Universidade Federal do Espírito Santo (UFES)**, Campus de Alegre / Departamento de Computação.
+Sistema web completo para gestão hoteleira desenvolvido com **Node.js**, **Express** e **MySQL**, construído para a disciplina **COM10129 — Banco de Dados** da **Universidade Federal do Espírito Santo (UFES)**
 
 ---
 
