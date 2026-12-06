@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospedagem, Consumo e Pagamento — Hotel Sol & Mar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --coral: #ff6b4a;
+      --sol: #ffb703;
+      --turquesa: #00a896;
+      --turquesa-dark: #028090;
+      --creme: #fffdf9;
+      --texto: #1e293b;
+      --borda: #f1e8dc;
+    }
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { margin: 0; background: var(--creme); color: var(--texto); }
+    header {
+      background: linear-gradient(120deg, #0f172a, var(--turquesa-dark));
+      color: #fff; padding: 18px 28px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; }
+    header p { margin: 4px 0 0; font-size: 0.86rem; opacity: 0.92; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    nav a, nav button {
+      color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); font-size: 0.86rem; font-weight: 700; border: none; cursor: pointer;
+    }
+    nav button.sair { background: var(--coral); }
+    .container { max-width: 1180px; margin: 26px auto; padding: 0 16px; display: grid; gap: 22px; }
+    .card { background: #fff; border: 2px solid var(--borda); border-radius: 18px; padding: 24px; }
+    h2 { margin: 0 0 14px; font-size: 1.18rem; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; }
+    select, input { width: 100%; padding: 10px 12px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem; }
+    .resumo-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 16px;
+    }
+    .kpi {
+      padding: 16px; border-radius: 14px; border: 2px solid var(--borda); background: #fffdf9;
+    }
+    .kpi span { display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; }
+    .kpi strong { display: block; font-size: 1.35rem; font-weight: 800; margin-top: 6px; color: var(--texto); }
+    .kpi small { display: block; margin-top: 4px; font-size: 0.76rem; color: #475569; }
+    .kpi.total {
+      background: linear-gradient(135deg, #f0fdfb, #ecfeff);
+      border-color: var(--turquesa);
+    }
+    .kpi.total strong { color: var(--turquesa-dark); font-size: 1.55rem; }
+    .status-hosp {
+      margin-top: 14px; padding: 12px 16px; border-radius: 12px;
+      background: #f8fafc; border: 1.5px solid #e2e8f0;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      font-size: 0.88rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    th { background: #f0fdfb; font-weight: 700; }
+    button.acao {
+      border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700;
+      cursor: pointer; font-size: 0.88rem; color: #fff; background: var(--turquesa-dark);
+    }
+    button.btn-checkin { background: var(--turquesa); padding: 8px 14px; font-size: 0.82rem; }
+    button.btn-remover {
+      border: none; padding: 6px 10px; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 0.78rem; color: #fff; background: var(--coral);
+    }
+    .msg { margin-top: 12px; padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; }
+    .msg.erro { display: block; background: #fee2e2; color: #991b1b; }
+    .msg.sucesso { display: block; background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>☀ Hotel Sol & Mar — Hospedagem, Consumo e Pagamento</h1>
+      <p id="infoUsuario">Carregando...</p>
+    </div>
+    <nav id="navTopo">
+      <a href="/admin.html" id="linkVoltar">← Voltar ao Painel</a>
+      <a href="/index.html">Home</a>
+      <button type="button" class="sair" id="btnSair">Sair</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Seleção da Reserva e Hospedagem -->
+    <section class="card">
+      <h2>1. Reserva, Hospedagem e Resumo Financeiro</h2>
+      <div class="grid">
+        <div>
+          <label for="selectReserva">Reserva *</label>
+          <select id="selectReserva"></select>
+        </div>
+        <div>
+          <label>Período da Reserva</label>
+          <input type="text" id="campoPeriodo" readonly placeholder="Selecione uma reserva" />
+        </div>
+        <div>
+          <label>Quarto e Tipo</label>
+          <input type="text" id="campoQuarto" readonly placeholder="-" />
+        </div>
+      </div>
+
+      <div id="boxHospedagem" class="status-hosp" style="display:none;">
+        <div id="textoHospedagem">Hospedagem: -</div>
+        <button type="button" class="acao btn-checkin" id="btnCheckin" style="display:none;">Registrar Check-in</button>
+      </div>
+
+      <div class="resumo-grid" id="painelResumo" style="display:none;">
+        <div class="kpi">
+          <span>Diárias da Reserva</span>
+          <strong id="valorTotalDiarias">R$ 0,00</strong>
+          <small id="detalheDiarias">0 diária(s) × R$ 0,00</small>
+        </div>
+        <div class="kpi">
+          <span>Consumos no Período</span>
+          <strong id="valorTotalServicos">R$ 0,00</strong>
+          <small id="detalheServicos">0 item(ns)</small>
+        </div>
+        <div class="kpi">
+          <span>Total Pago</span>
+          <strong id="valorTotalPago">R$ 0,00</strong>
+          <small id="detalheSaldo">Saldo restante: R$ 0,00</small>
+        </div>
+        <div class="kpi total">
+          <span>Total Calculado</span>
+          <strong id="valorTotalGeral">R$ 0,00</strong>
+          <small id="detalheStatus">Status: -</small>
+        </div>
+      </div>
+      <div id="msg" class="msg"></div>
+    </section>
+
+    <!-- Lançar Consumo (tabela consumo) -->
+    <section class="card" id="secaoConsumo" style="display:none;">
+      <h2>2. Lançar Consumo da Hospedagem</h2>
+      <form id="formConsumo">
+        <div class="grid">
+          <div>
+            <label for="selectServico">Serviço *</label>
+            <select id="selectServico" required></select>
+          </div>
+          <div>
+            <label for="quantServico">Quantidade *</label>
+            <input type="number" id="quantServico" min="1" value="1" required />
+          </div>
+          <div>
+            <label for="dtConsumo">Data e Hora do Consumo *</label>
+            <input type="datetime-local" id="dtConsumo" required />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="submit" class="acao" style="width:100%;">+ Registrar Consumo</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="overflow-x:auto; margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Serviço</th>
+              <th>Valor Un.</th>
+              <th>Quant.</th>
+              <th>Valor Cobrado</th>
+              <th id="colAcaoConsumo">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="corpoConsumos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Registrar Pagamento (tabela pagamento + formaPagamento) -->
+    <section class="card" id="secaoPagamento" style="display:none;">
+      <h2>3. Registrar Pagamento e Encerramento</h2>
+      <form id="formPagamento">
+        <div class="grid">
+          <div>
+            <label for="selectFormaPagamento">Forma de Pagamento *</label>
+            <select id="selectFormaPagamento" required></select>
+          </div>
+          <div>
+            <label for="valorPagamento">Valor do Pagamento (R$) *</label>
+            <input type="number" id="valorPagamento" step="0.01" min="0.01" required />
+          </div>
+          <div>
+            <label for="dtPagamento">Data e Hora do Pagamento *</label>
+            <input type="datetime-local" id="dtPagamento" required />
+          </div>
+          <div>
+            <label for="concluirCheckout">Fechamento da Estadia</label>
+            <select id="concluirCheckout">
+              <option value="true">Registrar pagamento e concluir check-out</option>
+              <option value="false">Registrar apenas pagamento parcial</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button type="submit" class="acao">Confirmar Pagamento</button>
+        </div>
+      </form>
+
+      <div style="overflow-x:auto; margin-top:18px;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Data/Hora</th>
+              <th>Forma de Pagamento</th>
+              <th>Valor Pago</th>
+            </tr>
+          </thead>
+          <tbody id="corpoPagamentos"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const sessao = JSON.parse(sessionStorage.getItem('usuarioLogado') || 'null');
+    if (!sessao) {
+      window.location.href = '/index.html';
+    }
+
+    const ehCliente = sessao.perfil === 'cliente';
+    document.getElementById('infoUsuario').textContent = ehCliente
+      ? `Hóspede: ${sessao.nome}`
+      : `Atendente: ${sessao.nome} (${sessao.cargo})`;
+    document.getElementById('linkVoltar').href = ehCliente ? '/hospede.html' : '/admin.html';
+
+    document.getElementById('btnSair').addEventListener('click', () => {
+      sessionStorage.removeItem('usuarioLogado');
+      window.location.href = '/index.html';
+    });
+
+    const msgEl = document.getElementById('msg');
+    const selectReserva = document.getElementById('selectReserva');
+    const selectServico = document.getElementById('selectServico');
+    const selectFormaPagamento = document.getElementById('selectFormaPagamento');
+    let hospedagemAtualId = null;
+
+    function mostrarMsg(texto, tipo) {
+      msgEl.textContent = texto;
+      msgEl.className = `msg ${tipo}`;
+    }
+
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarDataBR(dataStr) {
+      if (!dataStr) return '-';
+      const [ano, mes, dia] = String(dataStr).slice(0, 10).split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function formatarDataHoraBR(dtStr) {
+      if (!dtStr) return '-';
+      const limpa = String(dtStr).replace('T', ' ').slice(0, 16);
+      const [dataPart, horaPart] = limpa.split(' ');
+      const [ano, mes, dia] = dataPart.split('-');
+      return `${dia}/${mes}/${ano}${horaPart ? ' ' + horaPart : ''}`;
+    }
+
+    function agoraLocalInput() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 16);
+    }
+
+    async function inicializar() {
+      const params = new URLSearchParams();
+      if (ehCliente) params.set('idHospede', sessao.id);
+
+      const [resReservas, resOpcoes] = await Promise.all([
+        fetch(`/api/reservas?${params.toString()}`),
+        fetch('/api/opcoes')
+      ]);
+
+      const reservas = await resReservas.json();
+      const opcoes = await resOpcoes.json();
+
+      selectReserva.innerHTML =
+        '<option value="">Selecione uma reserva...</option>' +
+        reservas.map(r =>
+          `<option value="${r.idReserva}">#${r.idReserva} — ${r.hospedeNome} • Quarto ${r.quartoNumero} (${formatarDataBR(r.dtEntrada)} a ${formatarDataBR(r.dtSaida)})</option>`
+        ).join('');
+
+      selectServico.innerHTML =
+        '<option value="">Selecione um serviço...</option>' +
+        (opcoes.servicos || []).map(s =>
+          `<option value="${s.idServico}">${s.nome} — ${formatarMoeda(s.valUn)}</option>`
+        ).join('');
+
+      selectFormaPagamento.innerHTML =
+        '<option value="">Selecione a forma de pagamento...</option>' +
+        (opcoes.formasPagamento || []).map(fp =>
+          `<option value="${fp.idFormaPagamento}">${fp.descricao}</option>`
+        ).join('');
+
+      document.getElementById('dtConsumo').value = agoraLocalInput();
+      document.getElementById('dtPagamento').value = agoraLocalInput();
+
+      const urlId = new URLSearchParams(window.location.search).get('idReserva');
+      if (urlId) {
+        selectReserva.value = urlId;
+        await carregarFaturamento(urlId);
+      }
+    }
+
+    async function carregarFaturamento(idReserva) {
+      if (!idReserva) {
+        hospedagemAtualId = null;
+        document.getElementById('boxHospedagem').style.display = 'none';
+        document.getElementById('painelResumo').style.display = 'none';
+        document.getElementById('secaoConsumo').style.display = 'none';
+        document.getElementById('secaoPagamento').style.display = 'none';
+        return;
+      }
+
+      const res = await fetch(`/api/reservas/${idReserva}/faturamento`);
+      const dados = await res.json();
+      if (!res.ok) {
+        mostrarMsg(dados.erro || 'Erro ao carregar dados da reserva.', 'erro');
+        return;
+      }
+
+      const { reserva, resumo, consumos, pagamentos } = dados;
+      hospedagemAtualId = reserva.idHospedagem || null;
+
+      document.getElementById('campoPeriodo').value =
+        `${formatarDataBR(reserva.dtEntrada)} até ${formatarDataBR(reserva.dtSaida)}`;
+      document.getElementById('campoQuarto').value =
+        `Quarto ${reserva.quartoNumero} (${reserva.tipoQuarto})`;
+
+      document.getElementById('boxHospedagem').style.display = 'flex';
+      const btnCheckin = document.getElementById('btnCheckin');
+      const textoHosp = document.getElementById('textoHospedagem');
+
+      if (hospedagemAtualId) {
+        textoHosp.innerHTML =
+          `<strong>Hospedagem #${hospedagemAtualId}</strong> • Check-in: ${formatarDataHoraBR(reserva.dtCheckin)}` +
+          (reserva.dtCheckout ? ` • Check-out: ${formatarDataHoraBR(reserva.dtCheckout)}` : ' • <strong>Em andamento</strong>');
+        btnCheckin.style.display = 'none';
+      } else {
+        textoHosp.innerHTML = '<strong>Check-in ainda não realizado</strong> para esta reserva.';
+        btnCheckin.style.display = (!ehCliente && reserva.status !== 'CANCELADA') ? 'inline-block' : 'none';
+      }
+
+      document.getElementById('valorTotalDiarias').textContent = formatarMoeda(resumo.totalDiarias);
+      document.getElementById('detalheDiarias').textContent =
+        `${resumo.diarias} diária(s) × ${formatarMoeda(resumo.valorDiaria)}`;
+
+      document.getElementById('valorTotalServicos').textContent = formatarMoeda(resumo.totalConsumos);
+      document.getElementById('detalheServicos').textContent =
+        `${consumos.length} registro(s) em consumo`;
+
+      document.getElementById('valorTotalPago').textContent = formatarMoeda(resumo.totalPago);
+      document.getElementById('detalheSaldo').textContent =
+        `Saldo restante: ${formatarMoeda(resumo.saldoRestante)}`;
+
+      document.getElementById('valorTotalGeral').textContent = formatarMoeda(resumo.totalGeral);
+      document.getElementById('detalheStatus').textContent = `Reserva: ${reserva.status}`;
+
+      document.getElementById('painelResumo').style.display = 'grid';
+      document.getElementById('secaoConsumo').style.display = hospedagemAtualId ? 'block' : 'none';
+      document.getElementById('secaoPagamento').style.display = hospedagemAtualId ? 'block' : 'none';
+
+      const formCons = document.getElementById('formConsumo');
+      const formPag = document.getElementById('formPagamento');
+      formCons.style.display = ehCliente ? 'none' : 'block';
+      formPag.style.display = ehCliente ? 'none' : 'block';
+      document.getElementById('colAcaoConsumo').style.display = ehCliente ? 'none' : 'table-cell';
+
+      if (resumo.saldoRestante > 0) {
+        document.getElementById('valorPagamento').value = resumo.saldoRestante.toFixed(2);
+      }
+
+      const tbodyCons = document.getElementById('corpoConsumos');
+      if (!consumos.length) {
+        tbodyCons.innerHTML = `<tr><td colspan="${ehCliente ? 5 : 6}">Nenhum consumo registrado nesta hospedagem.</td></tr>`;
+      } else {
+        tbodyCons.innerHTML = consumos.map(c => `
+          <tr>
+            <td>${formatarDataHoraBR(c.dtConsumo)}</td>
+            <td><strong>${c.servicoNome}</strong></td>
+            <td>${formatarMoeda(c.valUn)}</td>
+            <td>${c.quant}</td>
+            <td><strong>${formatarMoeda(c.valorCobrado)}</strong></td>
+            ${ehCliente ? '' : `<td><button type="button" class="btn-remover" onclick="removerConsumo(${c.idConsumo})">Excluir</button></td>`}
+          </tr>
+        `).join('');
+      }
+
+      const tbodyPag = document.getElementById('corpoPagamentos');
+      if (!pagamentos.length) {
+        tbodyPag.innerHTML = '<tr><td colspan="4">Nenhum pagamento registrado para esta hospedagem.</td></tr>';
+      } else {
+        tbodyPag.innerHTML = pagamentos.map(p => `
+          <tr>
+            <td><strong>#${p.idPagamento}</strong></td>
+            <td>${formatarDataHoraBR(p.dtPagamento)}</td>
+            <td>${p.formaPagamento}</td>
+            <td><strong>${formatarMoeda(p.valor)}</strong></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    selectReserva.addEventListener('change', () => {
+      msgEl.className = 'msg';
+      carregarFaturamento(selectReserva.value);
+    });
+
+    document.getElementById('btnCheckin').addEventListener('click', async () => {
+      msgEl.className = 'msg';
+      const idReserva = Number(selectReserva.value);
+      const res = await fetch('/api/hospedagens/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idReserva,
+          idFuncionarioCheckin: Number(sessao.id)
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Erro ao registrar check-in.', 'erro');
+        return;
+      }
+      mostrarMsg(data.mensagem, 'sucesso');
+      await carregarFaturamento(idReserva);
+    });
+
+    document.getElementById('formConsumo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgEl.className = 'msg';
+      if (!hospedagemAtualId) return;
+
+      const payload = {
+        idServico: Number(selectServico.value),
+        quant: Number(document.getElementById('quantServico').value),
+        dtConsumo: document.getElementById('dtConsumo').value
+      };
+
+      const res = await fetch(`/api/hospedagens/${hospedagemAtualId}/consumos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Erro ao lançar consumo.', 'erro');
+        return;
+      }
+
+      mostrarMsg(data.mensagem, 'sucesso');
+      document.getElementById('quantServico').value = 1;
+      await carregarFaturamento(selectReserva.value);
+    });
+
+    window.removerConsumo = async function(idConsumo) {
+      msgEl.className = 'msg';
+      const res = await fetch(`/api/consumos/${idConsumo}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Erro ao remover consumo.', 'erro');
+        return;
+      }
+      mostrarMsg(data.mensagem, 'sucesso');
+      await carregarFaturamento(selectReserva.value);
+    };
+
+    document.getElementById('formPagamento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgEl.className = 'msg';
+      if (!hospedagemAtualId) return;
+
+      const payload = {
+        idHospedagem: Number(hospedagemAtualId),
+        idFormaPagamento: Number(selectFormaPagamento.value),
+        valor: Number(document.getElementById('valorPagamento').value),
+        dtPagamento: document.getElementById('dtPagamento').value,
+        concluirCheckout: document.getElementById('concluirCheckout').value === 'true'
+      };
+
+      const res = await fetch('/api/pagamentos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Erro ao registrar pagamento.', 'erro');
+        return;
+      }
+
+      mostrarMsg(data.mensagem, 'sucesso');
+      await carregarFaturamento(selectReserva.value);
+    });
+
+    inicializar();
+  </script>
+</body>
+</html>

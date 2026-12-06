@@ -54,7 +54,11 @@
     .CONCLUIDA { background: #e0f2fe; color: #075985; }
     .CANCELADA { background: #fee2e2; color: #991b1b; }
     .acoes-td { display: flex; gap: 6px; flex-wrap: wrap; }
-    button.acao { border: none; padding: 6px 11px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.78rem; color: #fff; }
+    button.acao, a.acao-link {
+      border: none; padding: 6px 11px; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 0.78rem; color: #fff; text-decoration: none; display: inline-block;
+    }
+    .btn-faturar { background: #0f172a; }
     .btn-reagendar { background: var(--turquesa); }
     .btn-cancelar { background: var(--sol); color: #1e293b; }
     .btn-excluir { background: var(--coral); }
@@ -75,6 +79,7 @@
       <p id="infoFuncionario">Carregando...</p>
     </div>
     <nav id="navAdmin">
+      <a href="/faturamento.html">Hospedagem e Pagamento</a>
       <a href="/index.html">← Home</a>
       <button type="button" class="sair" id="btnSair">Sair</button>
     </nav>
@@ -326,6 +331,7 @@
           <td><span class="badge ${r.status}">${r.status}</span></td>
           <td>
             <div class="acoes-td">
+              <a class="acao-link btn-faturar" href="/faturamento.html?idReserva=${r.idReserva}">Faturamento</a>
               <button type="button" class="acao btn-reagendar" onclick="abrirReagendar(${r.idReserva})">Reagendar</button>
               <button type="button" class="acao btn-cancelar" onclick="cancelarReserva(${r.idReserva})">Cancelar</button>
               <button type="button" class="acao btn-excluir" onclick="excluirReserva(${r.idReserva})">Excluir</button>

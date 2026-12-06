@@ -24,7 +24,7 @@
     }
     header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; }
     header p { margin: 4px 0 0; font-size: 0.86rem; opacity: 0.95; }
-    nav { display: flex; gap: 10px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
     nav a, nav button {
       color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 999px;
       background: rgba(255,255,255,0.2); font-size: 0.86rem; font-weight: 700; border: none; cursor: pointer;
@@ -44,7 +44,13 @@
       border-radius: 10px; font-weight: 700; cursor: pointer;
     }
     button.secundario { background: #64748b; color: #fff; border: none; padding: 11px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
-    button.editar { background: var(--sol); color: #1e293b; border: none; padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .acoes-td { display: flex; gap: 6px; flex-wrap: wrap; }
+    button.editar, a.extrato-link {
+      border: none; padding: 6px 12px; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 0.8rem; text-decoration: none; display: inline-block;
+    }
+    button.editar { background: var(--sol); color: #1e293b; }
+    a.extrato-link { background: var(--turquesa-dark); color: #fff; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 11px 10px; border-bottom: 1px solid #f1f5f9; text-align: left; }
     th { background: #fff8f1; color: #334155; font-weight: 700; }
@@ -64,6 +70,7 @@
       <p id="infoUsuario">Carregando...</p>
     </div>
     <nav>
+      <a href="/faturamento.html">Extrato e Consumos</a>
       <a href="/index.html">← Home</a>
       <button type="button" class="sair" id="btnSair">Sair</button>
     </nav>
@@ -140,7 +147,7 @@
 
     <section class="card">
       <h2>Minhas Reservas</h2>
-      <p class="sub">Consulte seu histórico de reservas, crie uma nova reserva acima ou edite uma reserva existente.</p>
+      <p class="sub">Consulte seu histórico de reservas, crie uma nova reserva acima, edite ou visualize o extrato e consumos.</p>
       <div id="msg" class="msg"></div>
       <div style="overflow-x:auto;">
         <table>
@@ -153,7 +160,7 @@
               <th>Hóspedes</th>
               <th>Atendente</th>
               <th>Status</th>
-              <th>Ação</th>
+              <th>Ações</th>
             </tr>
           </thead>
           <tbody id="tabelaMinhasReservas"></tbody>
@@ -217,7 +224,12 @@
           <td>${r.numHospedes}/${r.capacidade}</td>
           <td>${r.funcionarioNome}</td>
           <td><span class="badge ${r.status}">${r.status}</span></td>
-          <td><button type="button" class="editar" onclick="iniciarEdicao(${r.idReserva})">Editar</button></td>
+          <td>
+            <div class="acoes-td">
+              <a class="extrato-link" href="/faturamento.html?idReserva=${r.idReserva}">Extrato</a>
+              <button type="button" class="editar" onclick="iniciarEdicao(${r.idReserva})">Editar</button>
+            </div>
+          </td>
         </tr>
       `).join('');
     }

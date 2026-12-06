@@ -25,7 +25,7 @@ async function existeConflitoReserva(idQuarto, dtEntrada, dtSaida, ignorarIdRese
     SELECT idReserva
     FROM reserva
     WHERE idQuarto = ?
-      AND status = 'ATIVA'
+      AND status <> 'CANCELADA'
       AND ? < dtSaida
       AND ? > dtEntrada
   `;
@@ -117,12 +117,19 @@ async function resolverHospede({
   return { idHospede: insertHospede.insertId };
 }
 
-// Página inicial (Home com informações do hotel e login)
+function calcularDiarias(dtEntrada, dtSaida) {
+  const entrada = new Date(`${String(dtEntrada).slice(0, 10)}T00:00:00`);
+  const saida = new Date(`${String(dtSaida).slice(0, 10)}T00:00:00`);
+  const diffDias = Math.round((saida - entrada) / (1000 * 60 * 60 * 24));
+  return Math.max(1, diffDias);
+}
+
+// Página inicial
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Autenticação por perfil e CPF (11 dígitos)
+// Autenticação por perfil e CPF
 app.post('/api/login', async (req, res) => {
   try {
     const { perfil, cpf } = req.body;
@@ -162,6 +169,7 @@ app.post('/api/login', async (req, res) => {
       return res.status(401).json({ erro: 'Funcionário não encontrado com este CPF.' });
     }
     const f = rows[0];
+    const ehGerente = String(f.cargo || '').toLowerCase().includes('gerente');
     return res.json({
       usuario: {
         perfil: 'funcionario',
@@ -170,14 +178,14 @@ app.post('/api/login', async (req, res) => {
         cargo: f.cargo,
         cpf: f.cpf
       },
-      redirecionar: '/admin.html'
+      redirecionar: ehGerente ? '/gerente.html' : '/admin.html'
     });
   } catch (err) {
     res.status(500).json({ erro: 'Erro interno ao autenticar.', detalhe: err.message });
   }
 });
 
-// Primeiro acesso / cadastro rápido de hóspede para fazer a primeira reserva
+// Primeiro acesso de hóspede
 app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
   try {
     const { nome, cpf, dtNascimento, telefone, email, cidade, uf } = req.body;
@@ -238,7 +246,7 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
   }
 });
 
-// Listar todos os funcionários (painel do gerente)
+// Funcionários (CRUD para o Painel do Gerente)
 app.get('/api/funcionarios', async (req, res) => {
   try {
     const { busca } = req.query;
@@ -263,7 +271,6 @@ app.get('/api/funcionarios', async (req, res) => {
   }
 });
 
-// Cadastrar novo funcionário (acesso interno do painel admin / gerente)
 app.post('/api/funcionarios', async (req, res) => {
   try {
     const { nome, cpf, cargo, dtAdmissao, salario } = req.body;
@@ -273,6 +280,11 @@ app.post('/api/funcionarios', async (req, res) => {
 
     if (!nomeLimpo || cpfLimpo.length !== 11 || !cargoLimpo) {
       return res.status(400).json({ erro: 'Informe nome completo, CPF válido (11 dígitos) e cargo do funcionário.' });
+    }
+
+    const salarioNum = Number(salario);
+    if (!Number.isFinite(salarioNum) || salarioNum <= 0) {
+      return res.status(400).json({ erro: 'Informe um salário maior que R$ 0,00.' });
     }
 
     const [existentes] = await pool.query(
@@ -287,14 +299,10 @@ app.post('/api/funcionarios', async (req, res) => {
       ? String(dtAdmissao).slice(0, 10)
       : new Date().toISOString().slice(0, 10);
 
-    const salarioFinal = salario !== undefined && salario !== null && salario !== ''
-      ? Number(salario)
-      : 0;
-
     const [result] = await pool.query(
       `INSERT INTO funcionario (nome, cpf, cargo, dtAdmissao, salario)
        VALUES (?, ?, ?, ?, ?)`,
-      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioFinal]
+      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioNum]
     );
 
     return res.status(201).json({
@@ -309,7 +317,6 @@ app.post('/api/funcionarios', async (req, res) => {
   }
 });
 
-// Atualizar dados de um funcionário (painel do gerente)
 app.put('/api/funcionarios/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -320,6 +327,11 @@ app.put('/api/funcionarios/:id', async (req, res) => {
 
     if (!nomeLimpo || cpfLimpo.length !== 11 || !cargoLimpo) {
       return res.status(400).json({ erro: 'Informe nome completo, CPF válido (11 dígitos) e cargo.' });
+    }
+
+    const salarioNum = Number(salario);
+    if (!Number.isFinite(salarioNum) || salarioNum <= 0) {
+      return res.status(400).json({ erro: 'Informe um salário maior que R$ 0,00.' });
     }
 
     const [duplicado] = await pool.query(
@@ -334,15 +346,11 @@ app.put('/api/funcionarios/:id', async (req, res) => {
       ? String(dtAdmissao).slice(0, 10)
       : new Date().toISOString().slice(0, 10);
 
-    const salarioFinal = salario !== undefined && salario !== null && salario !== ''
-      ? Number(salario)
-      : 0;
-
     const [result] = await pool.query(
       `UPDATE funcionario
        SET nome = ?, cpf = ?, cargo = ?, dtAdmissao = ?, salario = ?
        WHERE idFuncionario = ?`,
-      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioFinal, Number(id)]
+      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioNum, Number(id)]
     );
 
     if (result.affectedRows === 0) {
@@ -358,7 +366,6 @@ app.put('/api/funcionarios/:id', async (req, res) => {
   }
 });
 
-// Excluir funcionário (painel do gerente)
 app.delete('/api/funcionarios/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -371,13 +378,13 @@ app.delete('/api/funcionarios/:id', async (req, res) => {
     const statusCode = err.errno === 1451 ? 409 : 500;
     res.status(statusCode).json({
       erro: err.errno === 1451
-        ? 'Não é possível excluir: existem reservas ou registros vinculados a este funcionário.'
+        ? 'Não é possível excluir: existem reservas ou hospedagens vinculadas a este funcionário.'
         : (err.sqlMessage || err.message)
     });
   }
 });
 
-// Dados institucionais e opções de formulário
+// Opções do hotel (hóspedes, quartos, funcionários, serviços e formas de pagamento)
 app.get('/api/opcoes', async (req, res) => {
   try {
     const [hospedes] = await pool.query(
@@ -396,14 +403,17 @@ app.get('/api/opcoes', async (req, res) => {
     const [servicos] = await pool.query(
       'SELECT idServico, nome, descricao, valUn FROM servico ORDER BY idServico'
     );
+    const [formasPagamento] = await pool.query(
+      'SELECT idFormaPagamento, descricao FROM formaPagamento ORDER BY idFormaPagamento'
+    );
 
-    res.json({ hospedes, quartos, funcionarios, servicos });
+    res.json({ hospedes, quartos, funcionarios, servicos, formasPagamento });
   } catch (err) {
     res.status(500).json({ erro: 'Erro ao carregar dados do hotel.', detalhe: err.message });
   }
 });
 
-// Consultar reservas (geral ou filtrada)
+// Consultar reservas
 app.get('/api/reservas', async (req, res) => {
   try {
     const { idHospede, status, busca } = req.query;
@@ -412,12 +422,14 @@ app.get('/api/reservas', async (req, res) => {
              r.idHospede, h.nome AS hospedeNome, h.cpf AS hospedeCpf,
              r.idQuarto, q.numero AS quartoNumero, q.andar,
              t.nome AS tipoQuarto, t.capacidade, t.valorDiaria,
-             r.idFuncionario, f.nome AS funcionarioNome
+             r.idFuncionario, f.nome AS funcionarioNome,
+             hosp.idHospedagem, hosp.dtCheckin, hosp.dtCheckout, hosp.valorTotal AS hospedagemValorTotal
       FROM reserva r
       INNER JOIN hospede h ON h.idHospede = r.idHospede
       INNER JOIN quarto q ON q.idQuarto = r.idQuarto
       INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
       INNER JOIN funcionario f ON f.idFuncionario = r.idFuncionario
+      LEFT JOIN hospedagem hosp ON hosp.idReserva = r.idReserva
       WHERE 1=1
     `;
     const params = [];
@@ -444,7 +456,7 @@ app.get('/api/reservas', async (req, res) => {
   }
 });
 
-// Criar reserva (hóspede existente ou novo + funcionário/admin)
+// Criar reserva
 app.post('/api/reservas', async (req, res) => {
   try {
     let {
@@ -474,11 +486,11 @@ app.post('/api/reservas', async (req, res) => {
     }
 
     const statusFinal = status || 'ATIVA';
-    if (statusFinal === 'ATIVA') {
+    if (statusFinal !== 'CANCELADA') {
       const conflito = await existeConflitoReserva(idQuarto, dtEntrada, dtSaida);
       if (conflito) {
         return res.status(409).json({
-          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
+          erro: 'Já existe uma reserva ativa para este quarto no período informado.'
         });
       }
     }
@@ -526,7 +538,7 @@ app.post('/api/reservas', async (req, res) => {
   }
 });
 
-// Editar ou reagendar reserva (usado tanto na edição do hóspede quanto no reagendamento do admin)
+// Editar ou reagendar reserva
 app.put('/api/reservas/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -552,11 +564,11 @@ app.put('/api/reservas/:id', async (req, res) => {
       return res.status(400).json({ erro: erroRegra });
     }
 
-    if (statusFinal === 'ATIVA') {
+    if (statusFinal !== 'CANCELADA') {
       const conflito = await existeConflitoReserva(quartoFinal, entradaFinal, saidaFinal, Number(id));
       if (conflito) {
         return res.status(409).json({
-          erro: 'Já existe uma reserva ATIVA para este quarto no período informado.'
+          erro: 'Já existe uma reserva ativa para este quarto no período informado.'
         });
       }
     }
@@ -626,6 +638,323 @@ app.delete('/api/reservas/:id', async (req, res) => {
         ? 'Não é possível excluir: existe uma hospedagem vinculada a esta reserva.'
         : (err.sqlMessage || err.message)
     });
+  }
+});
+
+// Hospedagem (Check-in), Consumo, Pagamento e Faturamento
+app.get('/api/reservas/:id/faturamento', async (req, res) => {
+  try {
+    const idReserva = Number(req.params.id);
+    const [reservas] = await pool.query(`
+      SELECT r.idReserva, r.dtEntrada, r.dtSaida, r.numHospedes, r.status,
+             h.idHospede, h.nome AS hospedeNome, h.cpf AS hospedeCpf,
+             q.idQuarto, q.numero AS quartoNumero, q.andar, q.status AS statusQuarto,
+             t.nome AS tipoQuarto, t.valorDiaria,
+             hosp.idHospedagem, hosp.dtCheckin, hosp.dtCheckout, hosp.valorTotal AS hospedagemValorTotal,
+             hosp.idFuncionarioCheckin
+      FROM reserva r
+      INNER JOIN hospede h ON h.idHospede = r.idHospede
+      INNER JOIN quarto q ON q.idQuarto = r.idQuarto
+      INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
+      LEFT JOIN hospedagem hosp ON hosp.idReserva = r.idReserva
+      WHERE r.idReserva = ?
+      LIMIT 1
+    `, [idReserva]);
+
+    if (!reservas.length) {
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+
+    const r = reservas[0];
+    const diarias = calcularDiarias(r.dtEntrada, r.dtSaida);
+    const valorDiaria = Number(r.valorDiaria || 0);
+    const totalDiarias = Number((diarias * valorDiaria).toFixed(2));
+
+    let consumos = [];
+    let pagamentos = [];
+    let totalPago = 0;
+
+    if (r.idHospedagem) {
+      const [rowsConsumo] = await pool.query(`
+        SELECT c.idConsumo, c.idHospedagem, c.idServico, s.nome AS servicoNome, s.valUn,
+               c.quant, c.dtConsumo, c.valorCobrado
+        FROM consumo c
+        INNER JOIN servico s ON s.idServico = c.idServico
+        WHERE c.idHospedagem = ?
+        ORDER BY c.dtConsumo DESC, c.idConsumo DESC
+      `, [Number(r.idHospedagem)]);
+      consumos = rowsConsumo;
+
+      const [rowsPag] = await pool.query(`
+        SELECT p.idPagamento, p.valor, p.dtPagamento, p.idFormaPagamento, fp.descricao AS formaPagamento
+        FROM pagamento p
+        INNER JOIN formaPagamento fp ON fp.idFormaPagamento = p.idFormaPagamento
+        WHERE p.idHospedagem = ?
+        ORDER BY p.dtPagamento DESC, p.idPagamento DESC
+      `, [Number(r.idHospedagem)]);
+      pagamentos = rowsPag;
+      totalPago = Number(pagamentos.reduce((acc, p) => acc + Number(p.valor || 0), 0).toFixed(2));
+    }
+
+    const totalConsumos = Number(
+      consumos.reduce((acc, item) => acc + Number(item.valorCobrado || 0), 0).toFixed(2)
+    );
+    const totalGeral = Number((totalDiarias + totalConsumos).toFixed(2));
+    const saldoRestante = Number(Math.max(0, totalGeral - totalPago).toFixed(2));
+
+    res.json({
+      reserva: r,
+      resumo: {
+        diarias,
+        valorDiaria,
+        totalDiarias,
+        totalConsumos,
+        totalGeral,
+        totalPago,
+        saldoRestante
+      },
+      consumos,
+      pagamentos
+    });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao calcular faturamento da reserva.', detalhe: err.message });
+  }
+});
+
+// Registrar check-in (cria registro em hospedagem)
+app.post('/api/hospedagens/checkin', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { idReserva, idFuncionarioCheckin, dtCheckin } = req.body;
+    if (!idReserva) {
+      conn.release();
+      return res.status(400).json({ erro: 'Informe a reserva para realizar o check-in.' });
+    }
+
+    await conn.beginTransaction();
+
+    const [reservas] = await conn.query(
+      'SELECT idReserva, status, idQuarto, idFuncionario FROM reserva WHERE idReserva = ? LIMIT 1',
+      [Number(idReserva)]
+    );
+    if (!reservas.length) {
+      await conn.rollback();
+      conn.release();
+      return res.status(404).json({ erro: 'Reserva não encontrada.' });
+    }
+
+    const resv = reservas[0];
+    if (resv.status === 'CANCELADA') {
+      await conn.rollback();
+      conn.release();
+      return res.status(400).json({ erro: 'Não é possível fazer check-in em uma reserva cancelada.' });
+    }
+
+    const [hospExistente] = await conn.query(
+      'SELECT idHospedagem FROM hospedagem WHERE idReserva = ? LIMIT 1',
+      [Number(idReserva)]
+    );
+    if (hospExistente.length) {
+      await conn.rollback();
+      conn.release();
+      return res.status(409).json({ erro: 'Esta reserva já possui check-in / hospedagem registrada.' });
+    }
+
+    let funcId = idFuncionarioCheckin ? Number(idFuncionarioCheckin) : Number(resv.idFuncionario);
+    if (!funcId) {
+      const [funcs] = await conn.query('SELECT idFuncionario FROM funcionario ORDER BY idFuncionario ASC LIMIT 1');
+      if (!funcs.length) {
+        await conn.rollback();
+        conn.release();
+        return res.status(400).json({ erro: 'Nenhum funcionário disponível para registrar o check-in.' });
+      }
+      funcId = funcs[0].idFuncionario;
+    }
+
+    const checkinFinal = dtCheckin
+      ? String(dtCheckin).replace('T', ' ').slice(0, 19)
+      : new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    const [insHosp] = await conn.query(
+      `INSERT INTO hospedagem (dtCheckin, dtCheckout, valorTotal, idFuncionarioCheckin, idReserva)
+       VALUES (?, NULL, NULL, ?, ?)`,
+      [checkinFinal, funcId, Number(idReserva)]
+    );
+
+    await conn.query(
+      `UPDATE quarto SET status = 'OCUPADO' WHERE idQuarto = ?`,
+      [Number(resv.idQuarto)]
+    );
+
+    await conn.commit();
+    conn.release();
+    res.status(201).json({
+      idHospedagem: insHosp.insertId,
+      mensagem: 'Check-in registrado com sucesso.'
+    });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    res.status(500).json({ erro: 'Erro ao registrar check-in.', detalhe: err.message });
+  }
+});
+
+// Lançar consumo na tabela consumo
+app.post('/api/hospedagens/:idHospedagem/consumos', async (req, res) => {
+  try {
+    const idHospedagem = Number(req.params.idHospedagem);
+    const { idServico, quant, dtConsumo } = req.body;
+    const qtd = Number(quant || 1);
+
+    if (!idServico || !Number.isInteger(qtd) || qtd <= 0) {
+      return res.status(400).json({ erro: 'Selecione um serviço e informe uma quantidade inteira maior que zero.' });
+    }
+
+    const [hosps] = await pool.query(
+      'SELECT idHospedagem, dtCheckout FROM hospedagem WHERE idHospedagem = ? LIMIT 1',
+      [idHospedagem]
+    );
+    if (!hosps.length) {
+      return res.status(404).json({ erro: 'Hospedagem não encontrada. Realize o check-in primeiro.' });
+    }
+
+    const [servicos] = await pool.query(
+      'SELECT idServico, nome, valUn FROM servico WHERE idServico = ? LIMIT 1',
+      [Number(idServico)]
+    );
+    if (!servicos.length) {
+      return res.status(404).json({ erro: 'Serviço não encontrado.' });
+    }
+
+    const valorCobrado = Number((Number(servicos[0].valUn) * qtd).toFixed(2));
+    const dataConsumoFinal = dtConsumo
+      ? String(dtConsumo).replace('T', ' ').slice(0, 19)
+      : new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    const [result] = await pool.query(
+      `INSERT INTO consumo (idHospedagem, idServico, quant, dtConsumo, valorCobrado)
+       VALUES (?, ?, ?, ?, ?)`,
+      [idHospedagem, Number(idServico), qtd, dataConsumoFinal, valorCobrado]
+    );
+
+    res.status(201).json({
+      idConsumo: result.insertId,
+      mensagem: `Consumo de ${servicos[0].nome} (${qtd}x) lançado com sucesso.`
+    });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao lançar consumo.', detalhe: err.message });
+  }
+});
+
+// Excluir item de consumo
+app.delete('/api/consumos/:idConsumo', async (req, res) => {
+  try {
+    const { idConsumo } = req.params;
+    const [result] = await pool.query('DELETE FROM consumo WHERE idConsumo = ?', [Number(idConsumo)]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Item de consumo não encontrado.' });
+    }
+    res.json({ mensagem: 'Consumo removido com sucesso.' });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao remover consumo.', detalhe: err.message });
+  }
+});
+
+// Registrar pagamento, fechar hospedagem (dtCheckout + valorTotal) e concluir reserva
+app.post('/api/pagamentos', async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { idHospedagem, idFormaPagamento, valor, dtPagamento, concluirCheckout } = req.body;
+    const valorNum = Number(valor);
+
+    if (!idHospedagem || !idFormaPagamento || !Number.isFinite(valorNum) || valorNum <= 0) {
+      conn.release();
+      return res.status(400).json({ erro: 'Informe a hospedagem, a forma de pagamento e um valor maior que R$ 0,00.' });
+    }
+
+    await conn.beginTransaction();
+
+    const [hosps] = await conn.query(`
+      SELECT hosp.idHospedagem, hosp.idReserva, r.dtEntrada, r.dtSaida, r.idQuarto, t.valorDiaria
+      FROM hospedagem hosp
+      INNER JOIN reserva r ON r.idReserva = hosp.idReserva
+      INNER JOIN quarto q ON q.idQuarto = r.idQuarto
+      INNER JOIN tipoQuarto t ON t.idTipoQuarto = q.idTipoQuarto
+      WHERE hosp.idHospedagem = ?
+      LIMIT 1
+    `, [Number(idHospedagem)]);
+
+    if (!hosps.length) {
+      await conn.rollback();
+      conn.release();
+      return res.status(404).json({ erro: 'Hospedagem não encontrada.' });
+    }
+
+    const h = hosps[0];
+    const [formas] = await conn.query(
+      'SELECT idFormaPagamento, descricao FROM formaPagamento WHERE idFormaPagamento = ? LIMIT 1',
+      [Number(idFormaPagamento)]
+    );
+    if (!formas.length) {
+      await conn.rollback();
+      conn.release();
+      return res.status(404).json({ erro: 'Forma de pagamento não encontrada.' });
+    }
+
+    const pagDataFinal = dtPagamento
+      ? String(dtPagamento).replace('T', ' ').slice(0, 19)
+      : new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    const [insPag] = await conn.query(
+      `INSERT INTO pagamento (valor, dtPagamento, idFormaPagamento, idHospedagem)
+       VALUES (?, ?, ?, ?)`,
+      [valorNum, pagDataFinal, Number(idFormaPagamento), Number(idHospedagem)]
+    );
+
+    const diarias = calcularDiarias(h.dtEntrada, h.dtSaida);
+    const totalDiarias = Number((diarias * Number(h.valorDiaria || 0)).toFixed(2));
+    const [somaCons] = await conn.query(
+      'SELECT COALESCE(SUM(valorCobrado), 0) AS totalCons FROM consumo WHERE idHospedagem = ?',
+      [Number(idHospedagem)]
+    );
+    const valorTotalEstadia = Number((totalDiarias + Number(somaCons[0].totalCons || 0)).toFixed(2));
+
+    if (concluirCheckout !== false) {
+      const checkoutFinal = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      await conn.query(
+        `UPDATE hospedagem
+         SET dtCheckout = COALESCE(dtCheckout, ?), valorTotal = ?
+         WHERE idHospedagem = ?`,
+        [checkoutFinal, valorTotalEstadia, Number(idHospedagem)]
+      );
+      await conn.query(
+        `UPDATE reserva SET status = 'CONCLUIDA' WHERE idReserva = ?`,
+        [Number(h.idReserva)]
+      );
+      await conn.query(
+        `UPDATE quarto SET status = 'DISPONIVEL' WHERE idQuarto = ?`,
+        [Number(h.idQuarto)]
+      );
+    } else {
+      await conn.query(
+        'UPDATE hospedagem SET valorTotal = ? WHERE idHospedagem = ?',
+        [valorTotalEstadia, Number(idHospedagem)]
+      );
+    }
+
+    await conn.commit();
+    conn.release();
+
+    res.status(201).json({
+      idPagamento: insPag.insertId,
+      mensagem: concluirCheckout !== false
+        ? 'Pagamento registrado e check-out / reserva concluídos com sucesso.'
+        : 'Pagamento parcial registrado com sucesso.'
+    });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    res.status(500).json({ erro: 'Erro ao registrar pagamento.', detalhe: err.message });
   }
 });
 
