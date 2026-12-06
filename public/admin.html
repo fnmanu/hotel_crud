@@ -124,6 +124,10 @@
               <input type="text" id="novoHospedeCpf" maxlength="14" placeholder="Somente números ou 000.000.000-00" />
             </div>
             <div>
+              <label for="novoHospedeDtNascimento">Data de Nascimento</label>
+              <input type="date" id="novoHospedeDtNascimento" />
+            </div>
+            <div>
               <label for="novoHospedeTelefone">Telefone</label>
               <input type="text" id="novoHospedeTelefone" placeholder="(28) 99999-0000" />
             </div>
@@ -330,6 +334,7 @@
         idHospede: ehNovoHospede ? null : Number(valorHospede),
         novoHospedeNome: ehNovoHospede ? document.getElementById('novoHospedeNome').value.trim() : null,
         novoHospedeCpf: ehNovoHospede ? document.getElementById('novoHospedeCpf').value.trim() : null,
+        novoHospedeDtNascimento: ehNovoHospede ? (document.getElementById('novoHospedeDtNascimento').value || '2000-01-01') : null,
         novoHospedeTelefone: ehNovoHospede ? document.getElementById('novoHospedeTelefone').value.trim() : null,
         novoHospedeEmail: ehNovoHospede ? document.getElementById('novoHospedeEmail').value.trim() : null,
         novoHospedeCidade: ehNovoHospede ? document.getElementById('novoHospedeCidade').value.trim() : null,
