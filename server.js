@@ -138,7 +138,7 @@ app.post('/api/login', async (req, res) => {
         [cpfLimpo]
       );
       if (!rows.length) {
-        return res.status(401).json({ erro: 'Cliente não encontrado com este CPF.' });
+        return res.status(401).json({ erro: 'Cliente não encontrado com este CPF. Use a opção de primeiro acesso para se cadastrar.' });
       }
       const h = rows[0];
       return res.json({
@@ -174,6 +174,71 @@ app.post('/api/login', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ erro: 'Erro interno ao autenticar.', detalhe: err.message });
+  }
+});
+
+// Primeiro acesso / cadastro rápido de hóspede para fazer a primeira reserva
+app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
+  try {
+    const { nome, cpf, dtNascimento, telefone, email, cidade, uf } = req.body;
+    const nomeLimpo = String(nome || '').trim();
+    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+
+    if (!nomeLimpo || cpfLimpo.length !== 11) {
+      return res.status(400).json({ erro: 'Informe seu nome completo e um CPF válido com 11 dígitos.' });
+    }
+
+    const [existentes] = await pool.query(
+      'SELECT idHospede, nome, cpf, cidade, uf FROM hospede WHERE cpf = ? LIMIT 1',
+      [cpfLimpo]
+    );
+
+    if (existentes.length) {
+      const h = existentes[0];
+      return res.json({
+        usuario: {
+          perfil: 'cliente',
+          id: h.idHospede,
+          nome: h.nome,
+          cpf: h.cpf,
+          cidade: h.cidade,
+          uf: h.uf
+        },
+        redirecionar: '/hospede.html'
+      });
+    }
+
+    const dataNascFinal = dtNascimento ? String(dtNascimento).slice(0, 10) : '2000-01-01';
+    const cidadeLimpa = cidade ? String(cidade).trim() : null;
+    const ufLimpa = uf ? String(uf).trim().toUpperCase().slice(0, 2) : null;
+
+    const [result] = await pool.query(
+      `INSERT INTO hospede (nome, cpf, dtNascimento, telefone, email, cidade, uf)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        nomeLimpo,
+        cpfLimpo,
+        dataNascFinal,
+        telefone ? String(telefone).trim() : null,
+        email ? String(email).trim() : null,
+        cidadeLimpa,
+        ufLimpa
+      ]
+    );
+
+    return res.status(201).json({
+      usuario: {
+        perfil: 'cliente',
+        id: result.insertId,
+        nome: nomeLimpo,
+        cpf: cpfLimpo,
+        cidade: cidadeLimpa,
+        uf: ufLimpa
+      },
+      redirecionar: '/hospede.html'
+    });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao cadastrar hóspede.', detalhe: err.message });
   }
 });
 
