@@ -189,22 +189,13 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
     }
 
     const [existentes] = await pool.query(
-      'SELECT idHospede, nome, cpf, cidade, uf FROM hospede WHERE cpf = ? LIMIT 1',
+      'SELECT idHospede FROM hospede WHERE cpf = ? LIMIT 1',
       [cpfLimpo]
     );
 
     if (existentes.length) {
-      const h = existentes[0];
-      return res.json({
-        usuario: {
-          perfil: 'cliente',
-          id: h.idHospede,
-          nome: h.nome,
-          cpf: h.cpf,
-          cidade: h.cidade,
-          uf: h.uf
-        },
-        redirecionar: '/hospede.html'
+      return res.status(409).json({
+        erro: 'Já existe uma conta de hóspede cadastrada com este CPF. Use a aba "Já tenho cadastro" para entrar.'
       });
     }
 
@@ -238,6 +229,11 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
       redirecionar: '/hospede.html'
     });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY' || err.errno === 1062) {
+      return res.status(409).json({
+        erro: 'Já existe uma conta de hóspede cadastrada com este CPF. Use a aba "Já tenho cadastro" para entrar.'
+      });
+    }
     res.status(500).json({ erro: 'Erro ao cadastrar hóspede.', detalhe: err.message });
   }
 });
@@ -281,6 +277,9 @@ app.post('/api/funcionarios', async (req, res) => {
       mensagem: `Funcionário ${nomeLimpo} cadastrado com sucesso.`
     });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY' || err.errno === 1062) {
+      return res.status(409).json({ erro: 'Já existe um funcionário cadastrado com este CPF.' });
+    }
     res.status(500).json({ erro: 'Erro ao cadastrar funcionário.', detalhe: err.message });
   }
 });
