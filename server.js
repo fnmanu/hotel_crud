@@ -245,7 +245,7 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
 // Cadastrar novo funcionário (acesso interno do painel admin)
 app.post('/api/funcionarios', async (req, res) => {
   try {
-    const { nome, cpf, cargo, telefone, email, dtAdmissao } = req.body;
+    const { nome, cpf, cargo } = req.body;
     const nomeLimpo = String(nome || '').trim();
     const cpfLimpo = String(cpf || '').replace(/\D/g, '');
     const cargoLimpo = String(cargo || '').trim();
@@ -262,21 +262,10 @@ app.post('/api/funcionarios', async (req, res) => {
       return res.status(409).json({ erro: 'Já existe um funcionário cadastrado com este CPF.' });
     }
 
-    const admissaoFinal = dtAdmissao
-      ? String(dtAdmissao).slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
-
     const [result] = await pool.query(
-      `INSERT INTO funcionario (nome, cpf, cargo, dtAdmissao, telefone, email)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        nomeLimpo,
-        cpfLimpo,
-        cargoLimpo,
-        admissaoFinal,
-        telefone ? String(telefone).trim() : null,
-        email ? String(email).trim() : null
-      ]
+      `INSERT INTO funcionario (nome, cpf, cargo)
+       VALUES (?, ?, ?)`,
+      [nomeLimpo, cpfLimpo, cargoLimpo]
     );
 
     return res.status(201).json({
