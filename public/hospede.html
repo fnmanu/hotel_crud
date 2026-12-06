@@ -70,6 +70,35 @@
   </header>
 
   <main class="container">
+    <!-- Painel de Nova Reserva para o hóspede logado -->
+    <section class="card">
+      <h2>Fazer Nova Reserva</h2>
+      <p class="sub">Escolha o quarto, as datas de check-in e check-out e a quantidade de hóspedes para a sua conta.</p>
+      <form id="formNovaReserva">
+        <div class="grid">
+          <div>
+            <label for="novoIdQuarto">Quarto *</label>
+            <select id="novoIdQuarto" required></select>
+          </div>
+          <div>
+            <label for="novoDtEntrada">Check-in *</label>
+            <input type="date" id="novoDtEntrada" required />
+          </div>
+          <div>
+            <label for="novoDtSaida">Check-out *</label>
+            <input type="date" id="novoDtSaida" required />
+          </div>
+          <div>
+            <label for="novoNumHospedes">Nº de Hóspedes *</label>
+            <input type="number" id="novoNumHospedes" min="1" value="1" required />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primario">Confirmar Reserva</button>
+        </div>
+      </form>
+    </section>
+
     <!-- Painel de Edição (abre ao clicar em Editar na tabela) -->
     <section class="card" id="painelEdicao" style="display:none;">
       <h2 id="tituloForm">Editar Minha Reserva</h2>
@@ -111,7 +140,7 @@
 
     <section class="card">
       <h2>Minhas Reservas</h2>
-      <p class="sub">Consulte seu histórico de reservas ou edite uma reserva existente. Para novas reservas, procure nossa recepção.</p>
+      <p class="sub">Consulte seu histórico de reservas, crie uma nova reserva acima ou edite uma reserva existente.</p>
       <div id="msg" class="msg"></div>
       <div style="overflow-x:auto;">
         <table>
@@ -162,9 +191,11 @@
     async function carregarQuartos() {
       const res = await fetch('/api/opcoes');
       const dados = await res.json();
-      document.getElementById('idQuarto').innerHTML = (dados.quartos || []).map(q =>
+      const opcoesHtml = (dados.quartos || []).map(q =>
         `<option value="${q.idQuarto}">Quarto ${q.numero} (${q.tipoNome} • Cap. ${q.capacidade} • R$ ${Number(q.valorDiaria).toFixed(2)})</option>`
       ).join('');
+      document.getElementById('idQuarto').innerHTML = opcoesHtml;
+      document.getElementById('novoIdQuarto').innerHTML = opcoesHtml;
     }
 
     async function carregarReservas() {
@@ -190,6 +221,45 @@
         </tr>
       `).join('');
     }
+
+    document.getElementById('formNovaReserva').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgEl.className = 'msg';
+
+      const dtEntrada = document.getElementById('novoDtEntrada').value;
+      const dtSaida = document.getElementById('novoDtSaida').value;
+      const numHospedes = Number(document.getElementById('novoNumHospedes').value);
+      const idQuarto = Number(document.getElementById('novoIdQuarto').value);
+
+      if (dtSaida <= dtEntrada) {
+        mostrarMsg('A data de check-out deve ser posterior à data de check-in.', 'erro');
+        return;
+      }
+
+      const res = await fetch('/api/reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idHospede: Number(sessao.id),
+          idQuarto,
+          dtEntrada,
+          dtSaida,
+          numHospedes,
+          status: 'ATIVA'
+        })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        mostrarMsg(data.erro || 'Não foi possível criar a reserva.', 'erro');
+        return;
+      }
+
+      mostrarMsg(`Reserva #${data.idReserva} criada com sucesso para ${sessao.nome}!`, 'sucesso');
+      document.getElementById('formNovaReserva').reset();
+      document.getElementById('novoNumHospedes').value = '1';
+      await carregarReservas();
+    });
 
     window.iniciarEdicao = function(idReserva) {
       const r = reservasHospede.find(item => item.idReserva === idReserva);
