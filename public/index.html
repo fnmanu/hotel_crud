@@ -20,7 +20,7 @@
     }
 
     * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { margin: 0; background: var(--creme); color: var(--texto); }
+    html, body { margin: 0; padding: 0; background: var(--creme); color: var(--texto); overflow-x: hidden; }
 
     /* Navbar */
     header {
@@ -137,8 +137,11 @@
       font-size: 0.8rem; color: var(--texto-suave); line-height: 1.5;
     }
 
-    /* Conteúdo Institucional & Carrosséis Infinitos */
-    .container { max-width: 1180px; margin: 36px auto; padding: 0 20px; display: grid; gap: 40px; }
+    /* Conteúdo Institucional & Carrossel por Cliques */
+    .container {
+      max-width: 1180px; width: 100%; margin: 36px auto;
+      padding: 0 20px; display: grid; gap: 40px;
+    }
     .sec-header {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
@@ -148,43 +151,38 @@
 
     .carrossel-controles { display: flex; gap: 8px; }
     .btn-nav {
-      width: 38px; height: 38px; border-radius: 50%;
+      width: 40px; height: 40px; border-radius: 50%;
       border: 2px solid var(--borda); background: #fff; color: var(--texto);
-      font-size: 1.15rem; font-weight: 800; cursor: pointer; transition: 0.2s;
+      font-size: 1.2rem; font-weight: 800; cursor: pointer; transition: 0.2s;
       display: flex; align-items: center; justify-content: center;
     }
     .btn-nav:hover {
       background: var(--turquesa); border-color: var(--turquesa); color: #fff;
     }
 
-    .scroll-infinito {
-      display: flex;
+    .grid-carrossel {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 18px;
-      overflow-x: auto;
-      padding: 6px 2px 14px;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      cursor: grab;
-      user-select: none;
+      width: 100%;
     }
-    .scroll-infinito::-webkit-scrollbar { display: none; }
-    .scroll-infinito.arrastando { cursor: grabbing; }
+    @media (max-width: 1024px) {
+      .grid-carrossel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .grid-carrossel { grid-template-columns: 1fr; }
+    }
 
     .card-item {
-      flex: 0 0 290px;
       background: #fff; border: 2px solid var(--borda); border-radius: 16px;
       padding: 20px; transition: border-color 0.2s, box-shadow 0.2s;
       display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 195px;
     }
     .card-item:hover {
       border-color: var(--sol);
       box-shadow: 0 10px 22px rgba(0,0,0,0.06);
     }
-
-    .card-area {
-      flex: 0 0 330px;
-    }
-
     .pill {
       display: inline-block; width: fit-content; padding: 4px 10px; border-radius: 999px;
       font-size: 0.75rem; font-weight: 700; margin-bottom: 10px;
@@ -194,23 +192,11 @@
     .card-item h4 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 800; }
     .card-item p { margin: 0 0 14px; font-size: 0.88rem; color: var(--texto-suave); line-height: 1.5; }
 
-    .lista-itens-area {
-      list-style: none; padding: 0; margin: 0 0 14px;
-      display: grid; gap: 8px;
-    }
-    .lista-itens-area li {
-      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
-      font-size: 0.85rem; padding-bottom: 6px; border-bottom: 1px dashed #f1f5f9;
-    }
-    .lista-itens-area li:last-child { border-bottom: none; padding-bottom: 0; }
-    .item-nome { font-weight: 600; color: var(--texto); }
-    .item-preco { font-weight: 800; color: var(--turquesa-dark); white-space: nowrap; }
-
     .preco-linha {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding-top: 12px; border-top: 1px solid #f1f5f9;
     }
-    .preco { font-size: 1.02rem; font-weight: 800; color: var(--turquesa-dark); }
+    .preco { font-size: 1rem; font-weight: 800; color: var(--turquesa-dark); }
     .cap { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); white-space: nowrap; }
 
     footer {
@@ -330,28 +316,28 @@
       <div class="sec-header">
         <div>
           <h2>Nossas Acomodações</h2>
-          <p>Deslize continuamente pelas categorias disponíveis no hotel</p>
+          <p>Use as setas para navegar entre os tipos de quarto</p>
         </div>
         <div class="carrossel-controles">
           <button type="button" class="btn-nav" id="prevTipos" aria-label="Anterior">‹</button>
           <button type="button" class="btn-nav" id="nextTipos" aria-label="Próximo">›</button>
         </div>
       </div>
-      <div class="scroll-infinito" id="listaTipos"></div>
+      <div class="grid-carrossel" id="listaTipos"></div>
     </section>
 
     <section id="servicos">
       <div class="sec-header">
         <div>
-          <h2>Serviços & Comodidades por Área</h2>
-          <p>Explore nossas áreas de atendimento durante a sua estadia</p>
+          <h2>Serviços por Área</h2>
+          <p>Use as setas para navegar pelas áreas de atendimento</p>
         </div>
         <div class="carrossel-controles">
           <button type="button" class="btn-nav" id="prevServicos" aria-label="Anterior">‹</button>
           <button type="button" class="btn-nav" id="nextServicos" aria-label="Próximo">›</button>
         </div>
       </div>
-      <div class="scroll-infinito" id="listaServicos"></div>
+      <div class="grid-carrossel" id="listaServicos"></div>
     </section>
   </main>
 
@@ -401,110 +387,69 @@
     abaLogin.addEventListener('click', () => trocarAba(false));
     abaPrimeiroAcesso.addEventListener('click', () => trocarAba(true));
 
-    // Configura scroll infinito em loop (ao chegar no último item volta ao primeiro)
-    function iniciarScrollInfinito(container, itensHtml, prevBtn, nextBtn, velocidade = 0.55) {
+    // Carrossel infinito por cliques nas setas (mostra o que cabe na tela e avança em loop)
+    function iniciarCarrosselCliques(container, itensHtml, prevBtn, nextBtn) {
       if (!itensHtml.length) return;
+      let indice = 0;
 
-      // Duplica os itens para transição contínua sem salto visual
-      container.innerHTML = itensHtml.join('') + itensHtml.join('');
-
-      let pausado = false;
-      let arrastando = false;
-      let inicioX = 0;
-      let scrollInicial = 0;
-
-      function ajustarLoop() {
-        const metade = container.scrollWidth / 2;
-        if (metade <= 0) return;
-        if (container.scrollLeft >= metade) {
-          container.scrollLeft -= metade;
-        } else if (container.scrollLeft <= 0) {
-          container.scrollLeft += metade;
-        }
+      function qtdVisivel() {
+        if (window.innerWidth <= 580) return 1;
+        if (window.innerWidth <= 1024) return 2;
+        return 4;
       }
 
-      container.addEventListener('scroll', ajustarLoop);
-      container.addEventListener('mouseenter', () => { pausado = true; });
-      container.addEventListener('mouseleave', () => { pausado = false; arrastando = false; container.classList.remove('arrastando'); });
+      function renderizar() {
+        const total = itensHtml.length;
+        const visiveis = Math.min(qtdVisivel(), total);
+        const janela = [];
+        for (let i = 0; i < visiveis; i++) {
+          janela.push(itensHtml[(indice + i) % total]);
+        }
+        container.innerHTML = janela.join('');
+      }
 
-      container.addEventListener('mousedown', (e) => {
-        arrastando = true;
-        pausado = true;
-        container.classList.add('arrastando');
-        inicioX = e.pageX - container.offsetLeft;
-        scrollInicial = container.scrollLeft;
+      prevBtn.addEventListener('click', () => {
+        indice = (indice - 1 + itensHtml.length) % itensHtml.length;
+        renderizar();
       });
 
-      window.addEventListener('mouseup', () => {
-        if (arrastando) {
-          arrastando = false;
-          pausado = false;
-          container.classList.remove('arrastando');
-        }
+      nextBtn.addEventListener('click', () => {
+        indice = (indice + 1) % itensHtml.length;
+        renderizar();
       });
 
-      container.addEventListener('mousemove', (e) => {
-        if (!arrastando) return;
-        e.preventDefault();
-        const x = e.pageX - container.offsetLeft;
-        const deslocamento = (x - inicioX) * 1.4;
-        container.scrollLeft = scrollInicial - deslocamento;
-      });
-
-      if (prevBtn) {
-        prevBtn.addEventListener('click', () => {
-          const metade = container.scrollWidth / 2;
-          if (container.scrollLeft < 320 && metade > 0) {
-            container.scrollLeft += metade;
-          }
-          container.scrollBy({ left: -310, behavior: 'smooth' });
-        });
-      }
-
-      if (nextBtn) {
-        nextBtn.addEventListener('click', () => {
-          container.scrollBy({ left: 310, behavior: 'smooth' });
-        });
-      }
-
-      function animar() {
-        if (!pausado && !arrastando) {
-          container.scrollLeft += velocidade;
-        }
-        requestAnimationFrame(animar);
-      }
-
-      requestAnimationFrame(animar);
+      window.addEventListener('resize', renderizar);
+      renderizar();
     }
 
     function classificarAreaServico(servico) {
       const texto = `${servico.nome || ''} ${servico.descricao || ''}`.toLowerCase();
 
       if (/(frigobar|água|agua|refrigerante|suco|cerveja|vinho|snack|amendoim|chocolate|bebida)/.test(texto)) {
-        return { ordem: 1, area: 'Frigobar', tag: 'Frigobar & Bebidas' };
+        return { ordem: 1, area: 'Frigobar', resumo: 'Bebidas e snacks disponíveis no quarto.' };
       }
       if (/(restaurante|café|cafe|almoço|almoco|jantar|refeição|refeicao|buffet|room service|prato|sobremesa|lanche)/.test(texto)) {
-        return { ordem: 2, area: 'Restaurante', tag: 'Gastronomia & Room Service' };
+        return { ordem: 2, area: 'Restaurante', resumo: 'Refeições, café da manhã e serviço de quarto.' };
       }
       if (/(spa|massagem|sauna|hidro|relax|estética|estetica|beleza|terapia|piscina|academia)/.test(texto)) {
-        return { ordem: 3, area: 'Spa & Bem-Estar', tag: 'Relaxamento & Lazer' };
+        return { ordem: 3, area: 'Spa & Bem-Estar', resumo: 'Massagens, relaxamento e cuidados pessoais.' };
       }
       if (/(lavanderia|passadoria|lavagem|roupa|tinturaria)/.test(texto)) {
-        return { ordem: 4, area: 'Lavanderia', tag: 'Cuidados & Conveniência' };
+        return { ordem: 4, area: 'Lavanderia', resumo: 'Lavagem e passadoria de peças durante a estadia.' };
       }
       if (/(transfer|traslado|estacionamento|passeio|tour|guia|bicicleta|aluguel|transporte)/.test(texto)) {
-        return { ordem: 5, area: 'Transfer & Passeios', tag: 'Mobilidade & Experiências' };
+        return { ordem: 5, area: 'Transfer & Passeios', resumo: 'Traslados, estacionamento e passeios locais.' };
       }
-      return { ordem: 6, area: 'Conveniência & Extras', tag: 'Serviços do Hotel' };
+      return { ordem: 6, area: 'Conveniência', resumo: 'Serviços adicionais de apoio ao hóspede.' };
     }
 
     async function carregarCatalogo() {
       const categoriasAlvo = [
-        { chave: 'standard', titulo: 'Quarto Standard', descricaoPadrao: 'Acomodação confortável com cama, ar-condicionado, TV e frigobar.' },
-        { chave: 'superior', titulo: 'Quarto Superior', descricaoPadrao: 'Acomodação ampliada com mais espaço e comodidades completas para a estadia.' },
-        { chave: 'luxo', titulo: 'Quarto Luxo', descricaoPadrao: 'Categoria sofisticada com acabamento superior e maior conforto.' },
-        { chave: 'master', titulo: 'Quarto Master', descricaoPadrao: 'Suíte espaçosa com estrutura diferenciada e serviços exclusivos.' },
-        { chave: 'presidencial', titulo: 'Quarto Presidencial', descricaoPadrao: 'Nossa categoria mais exclusiva, com amplo espaço e máximo conforto.' }
+        { chave: 'standard', titulo: 'Quarto Standard', descricao: 'Acomodação funcional com cama, ar-condicionado, TV e frigobar.' },
+        { chave: 'superior', titulo: 'Quarto Superior', descricao: 'Mais espaço interno e conforto para estadias a lazer ou trabalho.' },
+        { chave: 'luxo', titulo: 'Quarto Luxo', descricao: 'Categoria sofisticada com acabamento superior e comodidades extras.' },
+        { chave: 'master', titulo: 'Quarto Master', descricao: 'Suíte ampla com estrutura diferenciada e maior privacidade.' },
+        { chave: 'presidencial', titulo: 'Quarto Presidencial', descricao: 'Nossa acomodação mais exclusiva, com espaço amplo e máximo conforto.' }
       ];
 
       try {
@@ -529,7 +474,7 @@
               <div>
                 <span class="pill pill-quarto">Acomodação</span>
                 <h4>${cat.titulo}</h4>
-                <p>${cat.descricaoPadrao}</p>
+                <p>${cat.descricao}</p>
               </div>
               <div class="preco-linha">
                 <span class="preco">${
@@ -543,62 +488,54 @@
           `;
         });
 
-        iniciarScrollInfinito(
+        iniciarCarrosselCliques(
           document.getElementById('listaTipos'),
           cardsQuartos,
           document.getElementById('prevTipos'),
-          document.getElementById('nextTipos'),
-          0.55
+          document.getElementById('nextTipos')
         );
 
-        // Agrupa os serviços por área
+        // Agrupa os serviços por área sem listar cada item individual
         const servicos = dados.servicos || [];
         const mapaAreas = new Map();
 
         for (const s of servicos) {
-          const infoArea = classificarAreaServico(s);
-          if (!mapaAreas.has(infoArea.area)) {
-            mapaAreas.set(infoArea.area, {
-              ordem: infoArea.ordem,
-              area: infoArea.area,
-              tag: infoArea.tag,
-              itens: []
+          const info = classificarAreaServico(s);
+          if (!mapaAreas.has(info.area)) {
+            mapaAreas.set(info.area, {
+              ordem: info.ordem,
+              area: info.area,
+              resumo: info.resumo,
+              menorPreco: Number(s.valUn || 0),
+              qtd: 1
             });
+          } else {
+            const atual = mapaAreas.get(info.area);
+            atual.menorPreco = Math.min(atual.menorPreco, Number(s.valUn || 0));
+            atual.qtd += 1;
           }
-          mapaAreas.get(infoArea.area).itens.push(s);
         }
 
         const areasOrdenadas = Array.from(mapaAreas.values()).sort((a, b) => a.ordem - b.ordem);
-        const cardsServicos = areasOrdenadas.map(grupo => {
-          const menorPreco = Math.min(...grupo.itens.map(i => Number(i.valUn || 0)));
-          const listaHtml = grupo.itens.map(i => `
-            <li>
-              <span class="item-nome">${i.nome}</span>
-              <span class="item-preco">R$ ${Number(i.valUn).toFixed(2)}</span>
-            </li>
-          `).join('');
-
-          return `
-            <div class="card-item card-area">
-              <div>
-                <span class="pill pill-servico">${grupo.tag}</span>
-                <h4>${grupo.area}</h4>
-                <ul class="lista-itens-area">${listaHtml}</ul>
-              </div>
-              <div class="preco-linha">
-                <span class="preco">A partir de R$ ${menorPreco.toFixed(2)}</span>
-                <span class="cap">${grupo.itens.length} serviço(s)</span>
-              </div>
+        const cardsServicos = areasOrdenadas.map(grupo => `
+          <div class="card-item">
+            <div>
+              <span class="pill pill-servico">Área de Serviço</span>
+              <h4>${grupo.area}</h4>
+              <p>${grupo.resumo}</p>
             </div>
-          `;
-        });
+            <div class="preco-linha">
+              <span class="preco">A partir de R$ ${grupo.menorPreco.toFixed(2)}</span>
+              <span class="cap">${grupo.qtd} opção(ões)</span>
+            </div>
+          </div>
+        `);
 
-        iniciarScrollInfinito(
+        iniciarCarrosselCliques(
           document.getElementById('listaServicos'),
           cardsServicos,
           document.getElementById('prevServicos'),
-          document.getElementById('nextServicos'),
-          0.55
+          document.getElementById('nextServicos')
         );
       } catch (err) {
         console.error('Erro ao carregar dados:', err);
