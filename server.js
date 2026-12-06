@@ -238,7 +238,32 @@ app.post('/api/hospedes/primeiro-acesso', async (req, res) => {
   }
 });
 
-// Cadastrar novo funcionário (acesso interno do painel admin)
+// Listar todos os funcionários (painel do gerente)
+app.get('/api/funcionarios', async (req, res) => {
+  try {
+    const { busca } = req.query;
+    let sql = `
+      SELECT idFuncionario, nome, cpf, cargo, dtAdmissao, salario
+      FROM funcionario
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (busca) {
+      sql += ' AND (nome LIKE ? OR cpf LIKE ? OR cargo LIKE ?)';
+      const termo = `%${busca}%`;
+      params.push(termo, termo, termo);
+    }
+
+    sql += ' ORDER BY nome ASC';
+    const [rows] = await pool.query(sql, params);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao listar funcionários.', detalhe: err.message });
+  }
+});
+
+// Cadastrar novo funcionário (acesso interno do painel admin / gerente)
 app.post('/api/funcionarios', async (req, res) => {
   try {
     const { nome, cpf, cargo, dtAdmissao, salario } = req.body;
@@ -281,6 +306,74 @@ app.post('/api/funcionarios', async (req, res) => {
       return res.status(409).json({ erro: 'Já existe um funcionário cadastrado com este CPF.' });
     }
     res.status(500).json({ erro: 'Erro ao cadastrar funcionário.', detalhe: err.message });
+  }
+});
+
+// Atualizar dados de um funcionário (painel do gerente)
+app.put('/api/funcionarios/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nome, cpf, cargo, dtAdmissao, salario } = req.body;
+    const nomeLimpo = String(nome || '').trim();
+    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+    const cargoLimpo = String(cargo || '').trim();
+
+    if (!nomeLimpo || cpfLimpo.length !== 11 || !cargoLimpo) {
+      return res.status(400).json({ erro: 'Informe nome completo, CPF válido (11 dígitos) e cargo.' });
+    }
+
+    const [duplicado] = await pool.query(
+      'SELECT idFuncionario FROM funcionario WHERE cpf = ? AND idFuncionario <> ? LIMIT 1',
+      [cpfLimpo, Number(id)]
+    );
+    if (duplicado.length) {
+      return res.status(409).json({ erro: 'Já existe outro funcionário cadastrado com este CPF.' });
+    }
+
+    const admissaoFinal = dtAdmissao
+      ? String(dtAdmissao).slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+
+    const salarioFinal = salario !== undefined && salario !== null && salario !== ''
+      ? Number(salario)
+      : 0;
+
+    const [result] = await pool.query(
+      `UPDATE funcionario
+       SET nome = ?, cpf = ?, cargo = ?, dtAdmissao = ?, salario = ?
+       WHERE idFuncionario = ?`,
+      [nomeLimpo, cpfLimpo, cargoLimpo, admissaoFinal, salarioFinal, Number(id)]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Funcionário não encontrado.' });
+    }
+
+    res.json({ mensagem: 'Dados do funcionário atualizados com sucesso.' });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY' || err.errno === 1062) {
+      return res.status(409).json({ erro: 'Já existe outro funcionário cadastrado com este CPF.' });
+    }
+    res.status(500).json({ erro: 'Erro ao atualizar funcionário.', detalhe: err.message });
+  }
+});
+
+// Excluir funcionário (painel do gerente)
+app.delete('/api/funcionarios/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [result] = await pool.query('DELETE FROM funcionario WHERE idFuncionario = ?', [Number(id)]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Funcionário não encontrado.' });
+    }
+    res.json({ mensagem: 'Funcionário excluído com sucesso.' });
+  } catch (err) {
+    const statusCode = err.errno === 1451 ? 409 : 500;
+    res.status(statusCode).json({
+      erro: err.errno === 1451
+        ? 'Não é possível excluir: existem reservas ou registros vinculados a este funcionário.'
+        : (err.sqlMessage || err.message)
+    });
   }
 });
 

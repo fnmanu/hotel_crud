@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Área do Gerente — Hotel Sol & Mar</title>
+  <title>Painel do Gerente — Hotel Sol & Mar</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --coral: #ff6b4a;
-      --sol: #ffb703;
-      --turquesa: #00a896;
-      --turquesa-dark: #028090;
-      --creme: #fffdf9;
-      --texto: #1e293b;
-      --borda: #f1e8dc;
+      --roxo: #6d28d9;
+      --roxo-dark: #4c1d95;
+      --roxo-suave: #f5f3ff;
+      --roxo-borda: #ddd6fe;
+      --dourado: #d97706;
+      --vermelho: #dc2626;
+      --fundo: #faf8ff;
+      --texto: #1e1b4b;
     }
     * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
-    body { margin: 0; background: var(--creme); color: var(--texto); }
+    body { margin: 0; background: var(--fundo); color: var(--texto); }
     header {
-      background: linear-gradient(120deg, #1e293b, var(--turquesa-dark));
+      background: linear-gradient(120deg, var(--roxo-dark), var(--roxo));
       color: #fff; padding: 18px 28px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
     }
@@ -27,31 +28,32 @@
     nav { display: flex; gap: 10px; flex-wrap: wrap; }
     nav a, nav button {
       color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 999px;
-      background: rgba(255,255,255,0.2); font-size: 0.86rem; font-weight: 700; border: none; cursor: pointer;
+      background: rgba(255,255,255,0.18); font-size: 0.86rem; font-weight: 700; border: none; cursor: pointer;
     }
-    nav button.sair { background: var(--coral); }
+    nav button.sair { background: #1e1b4b; }
     .container { max-width: 1180px; margin: 26px auto; padding: 0 16px; display: grid; gap: 22px; }
-    .card { background: #fff; border: 2px solid var(--borda); border-radius: 18px; padding: 24px; }
-    h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
+    .card { background: #fff; border: 2px solid var(--roxo-borda); border-radius: 18px; padding: 24px; }
+    h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; color: var(--roxo-dark); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
     input { width: 100%; padding: 9px 11px; border: 2px solid #e2e8f0; border-radius: 10px; }
+    input:focus { outline: none; border-color: var(--roxo); }
     .filtros { display: flex; gap: 12px; margin-bottom: 14px; max-width: 420px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; text-align: left; }
-    th { background: #f0fdfb; color: #1e293b; font-weight: 700; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #ede9fe; text-align: left; }
+    th { background: var(--roxo-suave); color: var(--roxo-dark); font-weight: 700; }
     .badge-cargo {
       padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
-      background: #e0f2fe; color: #075985;
+      background: #ede9fe; color: var(--roxo-dark);
     }
     .badge-gerente { background: #fef3c7; color: #92400e; }
     .acoes-td { display: flex; gap: 6px; flex-wrap: wrap; }
     button.acao { border: none; padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.78rem; color: #fff; }
-    .btn-editar { background: var(--turquesa); }
-    .btn-excluir { background: var(--coral); }
-    .btn-salvar { background: var(--turquesa-dark); padding: 10px 18px; font-size: 0.88rem; }
+    .btn-editar { background: var(--roxo); }
+    .btn-excluir { background: var(--vermelho); }
+    .btn-salvar { background: var(--roxo-dark); padding: 10px 18px; font-size: 0.88rem; }
     .btn-sec { background: #64748b; padding: 10px 18px; font-size: 0.88rem; }
-    .msg { margin-top: 12px; padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; }
+    .msg { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; }
     .msg.erro { display: block; background: #fee2e2; color: #991b1b; }
     .msg.sucesso { display: block; background: #dcfce7; color: #166534; }
   </style>
@@ -59,52 +61,19 @@
 <body>
   <header>
     <div>
-      <h1>☀ Hotel Sol & Mar — Área do Gerente</h1>
+      <h1>☀ Hotel Sol & Mar — Painel do Gerente</h1>
       <p id="infoGerente">Carregando...</p>
     </div>
     <nav>
-      <a href="/admin.html">Painel de Reservas</a>
+      <a href="/admin.html">Painel do Funcionário</a>
       <a href="/index.html">← Home</a>
       <button type="button" class="sair" id="btnSair">Sair</button>
     </nav>
   </header>
 
   <main class="container">
-    <!-- Cadastro de Novo Funcionário -->
-    <section class="card">
-      <h2>Cadastrar Novo Funcionário</h2>
-      <form id="formNovoFuncionario">
-        <div class="grid">
-          <div>
-            <label for="funcNome">Nome Completo *</label>
-            <input type="text" id="funcNome" placeholder="Ex.: Carlos Eduardo Lima" required />
-          </div>
-          <div>
-            <label for="funcCpf">CPF (11 dígitos) *</label>
-            <input type="text" id="funcCpf" maxlength="14" placeholder="Somente números" required />
-          </div>
-          <div>
-            <label for="funcCargo">Cargo *</label>
-            <input type="text" id="funcCargo" placeholder="Ex.: Recepcionista, Gerente..." required />
-          </div>
-          <div>
-            <label for="funcDtAdmissao">Data de Admissão *</label>
-            <input type="date" id="funcDtAdmissao" required />
-          </div>
-          <div>
-            <label for="funcSalario">Salário (R$) *</label>
-            <input type="number" id="funcSalario" step="0.01" min="0" placeholder="Ex.: 2800.00" required />
-          </div>
-        </div>
-        <div style="margin-top:14px;">
-          <button type="submit" class="acao btn-salvar">Cadastrar Funcionário</button>
-        </div>
-      </form>
-      <div id="msg" class="msg"></div>
-    </section>
-
     <!-- Painel de Edição de Funcionário -->
-    <section class="card" id="painelEditar" style="display:none; border-color: var(--turquesa);">
+    <section class="card" id="painelEditar" style="display:none; border-color: var(--roxo);">
       <h2 id="tituloEditar">Editar Funcionário</h2>
       <form id="formEditar">
         <input type="hidden" id="editIdFuncionario" />
@@ -137,9 +106,10 @@
       </form>
     </section>
 
-    <!-- Listagem da Equipe -->
+    <!-- Gerenciar Funcionários -->
     <section class="card">
-      <h2 id="tituloLista">Equipe Cadastrada</h2>
+      <h2 id="tituloLista">Gerenciar Funcionários</h2>
+      <div id="msg" class="msg"></div>
       <div class="filtros">
         <input type="text" id="campoBusca" placeholder="Buscar por nome, CPF ou cargo..." />
       </div>
@@ -173,7 +143,6 @@
     }
 
     document.getElementById('infoGerente').textContent = `Gerente: ${sessao.nome} (${sessao.cargo})`;
-    document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
 
     document.getElementById('btnSair').addEventListener('click', () => {
       sessionStorage.removeItem('usuarioLogado');
@@ -206,7 +175,7 @@
       const res = await fetch(`/api/funcionarios?${params.toString()}`);
       listaFuncionarios = await res.json();
 
-      document.getElementById('tituloLista').textContent = `Equipe Cadastrada (${listaFuncionarios.length})`;
+      document.getElementById('tituloLista').textContent = `Gerenciar Funcionários (${listaFuncionarios.length})`;
       const tbody = document.getElementById('corpoTabela');
 
       if (!listaFuncionarios.length) {
@@ -235,36 +204,6 @@
         `;
       }).join('');
     }
-
-    document.getElementById('formNovoFuncionario').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      msgEl.className = 'msg';
-
-      const payload = {
-        nome: document.getElementById('funcNome').value.trim(),
-        cpf: document.getElementById('funcCpf').value.trim(),
-        cargo: document.getElementById('funcCargo').value.trim(),
-        dtAdmissao: document.getElementById('funcDtAdmissao').value,
-        salario: document.getElementById('funcSalario').value
-      };
-
-      const res = await fetch('/api/funcionarios', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        mostrarMsg(data.erro || 'Erro ao cadastrar funcionário.', 'erro');
-        return;
-      }
-
-      mostrarMsg(data.mensagem, 'sucesso');
-      document.getElementById('formNovoFuncionario').reset();
-      document.getElementById('funcDtAdmissao').value = new Date().toISOString().slice(0, 10);
-      await carregarFuncionarios();
-    });
 
     window.abrirEditar = function(idFuncionario) {
       const f = listaFuncionarios.find(item => item.idFuncionario === idFuncionario);
