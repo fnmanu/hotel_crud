@@ -43,14 +43,12 @@
       background: var(--turquesa); color: #fff; border: none; padding: 11px 20px;
       border-radius: 10px; font-weight: 700; cursor: pointer;
     }
-    button.secundario { background: #64748b; color: #fff; border: none; padding: 11px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
     .acoes-td { display: flex; gap: 6px; flex-wrap: wrap; }
-    button.editar, a.extrato-link {
+    a.extrato-link {
       border: none; padding: 6px 12px; border-radius: 8px; font-weight: 700;
       cursor: pointer; font-size: 0.8rem; text-decoration: none; display: inline-block;
+      background: var(--turquesa-dark); color: #fff;
     }
-    button.editar { background: var(--sol); color: #1e293b; }
-    a.extrato-link { background: var(--turquesa-dark); color: #fff; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 11px 10px; border-bottom: 1px solid #f1f5f9; text-align: left; }
     th { background: #fff8f1; color: #334155; font-weight: 700; }
@@ -106,47 +104,9 @@
       </form>
     </section>
 
-    <!-- Painel de Edição (abre ao clicar em Editar na tabela) -->
-    <section class="card" id="painelEdicao" style="display:none;">
-      <h2 id="tituloForm">Editar Minha Reserva</h2>
-      <p class="sub">Altere o quarto, datas ou número de hóspedes da sua reserva selecionada.</p>
-      <form id="formEdicao">
-        <input type="hidden" id="idReservaEdicao" />
-        <input type="hidden" id="idFuncionarioEdicao" />
-        <div class="grid">
-          <div>
-            <label for="idQuarto">Quarto *</label>
-            <select id="idQuarto" required></select>
-          </div>
-          <div>
-            <label for="dtEntrada">Check-in *</label>
-            <input type="date" id="dtEntrada" required />
-          </div>
-          <div>
-            <label for="dtSaida">Check-out *</label>
-            <input type="date" id="dtSaida" required />
-          </div>
-          <div>
-            <label for="numHospedes">Nº de Hóspedes *</label>
-            <input type="number" id="numHospedes" min="1" required />
-          </div>
-          <div>
-            <label for="status">Status *</label>
-            <select id="status" required>
-              <option value="ATIVA">ATIVA</option>
-              <option value="CANCELADA">CANCELADA</option>
-            </select>
-          </div>
-        </div>
-        <div class="actions">
-          <button type="submit" class="primario">Salvar Alterações</button>
-          <button type="button" class="secundario" id="btnCancelarEdicao">Fechar</button>
-        </div>
-      </form>
-    </section>
-
     <section class="card">
-      <h2>Minhas Reservas</h2>      
+      <h2>Minhas Reservas</h2>
+      <p class="sub">Para alterar datas ou cancelar uma reserva já confirmada, entre em contato com a recepção do hotel.</p>
       <div id="msg" class="msg"></div>
       <div style="overflow-x:auto;">
         <table>
@@ -180,7 +140,6 @@
       window.location.href = '/index.html';
     });
 
-    let reservasHospede = [];
     const msgEl = document.getElementById('msg');
 
     function mostrarMsg(texto, tipo) {
@@ -200,13 +159,12 @@
       const opcoesHtml = (dados.quartos || []).map(q =>
         `<option value="${q.idQuarto}">Quarto ${q.numero} (${q.tipoNome} • Cap. ${q.capacidade} • R$ ${Number(q.valorDiaria).toFixed(2)})</option>`
       ).join('');
-      document.getElementById('idQuarto').innerHTML = opcoesHtml;
       document.getElementById('novoIdQuarto').innerHTML = opcoesHtml;
     }
 
     async function carregarReservas() {
       const res = await fetch(`/api/reservas?idHospede=${encodeURIComponent(sessao.id)}`);
-      reservasHospede = await res.json();
+      const reservasHospede = await res.json();
 
       const tbody = document.getElementById('tabelaMinhasReservas');
       if (!reservasHospede.length) {
@@ -226,7 +184,6 @@
           <td>
             <div class="acoes-td">
               <a class="extrato-link" href="/faturamento.html?idReserva=${r.idReserva}">Extrato</a>
-              <button type="button" class="editar" onclick="iniciarEdicao(${r.idReserva})">Editar</button>
             </div>
           </td>
         </tr>
@@ -269,59 +226,6 @@
       mostrarMsg(`Reserva #${data.idReserva} criada com sucesso para ${sessao.nome}!`, 'sucesso');
       document.getElementById('formNovaReserva').reset();
       document.getElementById('novoNumHospedes').value = '1';
-      await carregarReservas();
-    });
-
-    window.iniciarEdicao = function(idReserva) {
-      const r = reservasHospede.find(item => item.idReserva === idReserva);
-      if (!r) return;
-      msgEl.className = 'msg';
-      document.getElementById('painelEdicao').style.display = 'block';
-      document.getElementById('idReservaEdicao').value = r.idReserva;
-      document.getElementById('idFuncionarioEdicao').value = r.idFuncionario;
-      document.getElementById('idQuarto').value = r.idQuarto;
-      document.getElementById('dtEntrada').value = String(r.dtEntrada).slice(0, 10);
-      document.getElementById('dtSaida').value = String(r.dtSaida).slice(0, 10);
-      document.getElementById('numHospedes').value = r.numHospedes;
-      document.getElementById('status').value = r.status === 'CONCLUIDA' ? 'ATIVA' : r.status;
-      document.getElementById('tituloForm').textContent = `Editando Reserva #${r.idReserva}`;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    document.getElementById('btnCancelarEdicao').addEventListener('click', () => {
-      document.getElementById('painelEdicao').style.display = 'none';
-      msgEl.className = 'msg';
-    });
-
-    document.getElementById('formEdicao').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      msgEl.className = 'msg';
-
-      const idEdicao = document.getElementById('idReservaEdicao').value;
-      const payload = {
-        idHospede: Number(sessao.id),
-        idFuncionario: Number(document.getElementById('idFuncionarioEdicao').value),
-        idQuarto: Number(document.getElementById('idQuarto').value),
-        dtEntrada: document.getElementById('dtEntrada').value,
-        dtSaida: document.getElementById('dtSaida').value,
-        numHospedes: Number(document.getElementById('numHospedes').value),
-        status: document.getElementById('status').value
-      };
-
-      const res = await fetch(`/api/reservas/${idEdicao}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        mostrarMsg(data.erro || 'Não foi possível atualizar a reserva.', 'erro');
-        return;
-      }
-
-      mostrarMsg(`Reserva #${idEdicao} atualizada com sucesso!`, 'sucesso');
-      document.getElementById('painelEdicao').style.display = 'none';
       await carregarReservas();
     });
 
